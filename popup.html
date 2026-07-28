@@ -11,6 +11,20 @@
       <h2>Filter remaining by year</h2>
       <p class="hint">Applies only to films you haven’t marked seen.</p>
       <div id="years" class="years" role="group" aria-label="Year filter"></div>
+      <form id="custom-year-form" class="custom-year">
+        <label for="custom-year">Custom year</label>
+        <input
+          id="custom-year"
+          name="year"
+          type="number"
+          min="1888"
+          max="2100"
+          step="1"
+          placeholder="e.g. 1994"
+          inputmode="numeric"
+        />
+        <button type="submit">Apply</button>
+      </form>
     </section>
 
     <header class="header">

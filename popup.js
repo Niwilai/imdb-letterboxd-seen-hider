@@ -2,12 +2,16 @@ const SEEN_KEY = "seenTitles";
 const YEAR_KEY = "yearFilter";
 const TOP_TOTAL = 250;
 const YEAR_COUNT = 10;
+const MIN_YEAR = 1888;
+const MAX_YEAR = 2100;
 
 const listEl = document.getElementById("list");
 const emptyEl = document.getElementById("empty");
 const countEl = document.getElementById("count");
 const clearBtn = document.getElementById("clear");
 const yearsEl = document.getElementById("years");
+const customYearForm = document.getElementById("custom-year-form");
+const customYearInput = document.getElementById("custom-year");
 
 function recentYears() {
   const current = new Date().getFullYear();
@@ -29,10 +33,23 @@ function saveYearFilter(year) {
   return chrome.storage.local.set({ [YEAR_KEY]: year });
 }
 
+function parseYear(value) {
+  const year = Number.parseInt(String(value).trim(), 10);
+  if (!Number.isFinite(year) || year < MIN_YEAR || year > MAX_YEAR) return null;
+  return year;
+}
+
 function renderYears(selected) {
   yearsEl.replaceChildren();
 
-  const options = [null, ...recentYears()];
+  const presets = recentYears();
+  const options = [null, ...presets];
+
+  // Keep a custom year visible as an active chip when it isn't in the preset row
+  if (selected != null && !presets.includes(selected)) {
+    options.push(selected);
+  }
+
   for (const year of options) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -45,6 +62,8 @@ function renderYears(selected) {
     });
     yearsEl.appendChild(btn);
   }
+
+  customYearInput.value = selected != null ? String(selected) : "";
 }
 
 function renderSeen(seen) {
@@ -83,6 +102,22 @@ function renderSeen(seen) {
     listEl.appendChild(li);
   }
 }
+
+customYearForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const year = parseYear(customYearInput.value);
+  if (year == null) {
+    customYearInput.setCustomValidity(`Enter a year between ${MIN_YEAR} and ${MAX_YEAR}`);
+    customYearInput.reportValidity();
+    return;
+  }
+  customYearInput.setCustomValidity("");
+  saveYearFilter(year).then(() => renderYears(year));
+});
+
+customYearInput.addEventListener("input", () => {
+  customYearInput.setCustomValidity("");
+});
 
 clearBtn.addEventListener("click", () => {
   if (!confirm("Show all hidden films again?")) return;

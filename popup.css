@@ -159,3 +159,48 @@ body {
   color: #111;
   font-weight: 600;
 }
+
+.custom-year {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.custom-year label {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.custom-year input {
+  width: 88px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.custom-year input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.custom-year button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.custom-year button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
