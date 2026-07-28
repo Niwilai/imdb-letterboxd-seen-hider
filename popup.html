@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IMDb Seen Hider</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <h1>Seen films</h1>
+      <p id="count" class="count">0 seen</p>
+    </header>
+
+    <p id="empty" class="empty" hidden>No films marked as seen yet. Open the Top 250 chart and click Seen next to a title.</p>
+
+    <ul id="list" class="list"></ul>
+
+    <footer class="footer">
+      <button type="button" id="clear" class="clear" disabled>Show all again</button>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

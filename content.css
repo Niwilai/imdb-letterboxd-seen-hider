@@ -1,0 +1,31 @@
+.imdb-seen-hider-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 0.6rem;
+  padding: 0.15rem 0.55rem;
+  border: none;
+  border-radius: 3px;
+  background: #f5c518 !important;
+  color: #000 !important;
+  font: 600 12px/1.2 Arial, Helvetica, sans-serif !important;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  vertical-align: middle;
+  position: relative;
+  z-index: 5;
+}
+
+.imdb-seen-hider-btn:hover {
+  filter: brightness(1.05);
+}
+
+.imdb-seen-hider-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.imdb-seen-hider-hidden {
+  display: none !important;
+}
