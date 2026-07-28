@@ -8,8 +8,11 @@
   </head>
   <body>
     <section class="filter">
-      <h2>Filter remaining by year</h2>
-      <p class="hint">Applies only to films you haven’t marked seen.</p>
+      <h2>Filter by year</h2>
+      <p id="filter-hint" class="hint">Hides seen films, then filters what’s left by year.</p>
+      <button type="button" id="ignore-seen" class="ignore-seen" aria-pressed="false">
+        Temporarily show seen films
+      </button>
       <div id="years" class="years" role="group" aria-label="Year filter"></div>
       <form id="custom-year-form" class="custom-year">
         <label for="custom-year">Custom year</label>
@@ -37,7 +40,7 @@
     <ul id="list" class="list"></ul>
 
     <footer class="footer">
-      <button type="button" id="clear" class="clear" disabled>Show all again</button>
+      <button type="button" id="clear" class="clear" disabled>Clear seen list</button>
     </footer>
 
     <script src="popup.js"></script>

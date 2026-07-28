@@ -1,7 +1,9 @@
 (() => {
   const SEEN_KEY = "seenTitles";
   const YEAR_KEY = "yearFilter";
+  const IGNORE_SEEN_KEY = "ignoreSeen";
   const BTN_CLASS = "imdb-seen-hider-btn";
+  const BTN_SEEN_CLASS = "imdb-seen-hider-btn--marked";
   const HIDDEN_CLASS = "imdb-seen-hider-hidden";
   const ROW_ATTR = "data-imdb-seen-hider-id";
   const YEAR_ATTR = "data-imdb-seen-hider-year";
@@ -12,14 +14,17 @@
   let seenTitles = {};
   /** @type {number|null} */
   let yearFilter = null;
+  /** @type {boolean} */
+  let ignoreSeen = false;
   /** @type {Record<string, number>} */
   let yearIndex = {};
 
   function loadState() {
-    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY]).then((data) => {
+    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => {
       seenTitles = data[SEEN_KEY] || {};
       const raw = data[YEAR_KEY];
       yearFilter = typeof raw === "number" ? raw : null;
+      ignoreSeen = data[IGNORE_SEEN_KEY] === true;
     });
   }
 
@@ -246,36 +251,48 @@
 
   function ensureButton(entry) {
     const { id, row, title, year } = entry;
-    if (row.querySelector(`.${BTN_CLASS}`)) return;
+    const marked = Boolean(seenTitles[id]);
+    let btn = row.querySelector(`.${BTN_CLASS}`);
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = BTN_CLASS;
-    btn.textContent = "Seen";
-    btn.title = year ? `Hide this film (mark as seen) · ${year}` : "Hide this film (mark as seen)";
-    btn.setAttribute("aria-label", `Mark ${title} as seen`);
-    btn.addEventListener(
-      "click",
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const next = { ...seenTitles, [id]: title };
-        setSeen(next).then(() => applyState());
-      },
-      true
-    );
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = BTN_CLASS;
+      btn.addEventListener(
+        "click",
+        (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const next = { ...seenTitles };
+          if (next[id]) delete next[id];
+          else next[id] = title;
+          setSeen(next).then(() => applyState());
+        },
+        true
+      );
 
-    const titleLink =
-      row.querySelector("a.ipc-title-link-wrapper") ||
-      row.querySelector("h3.ipc-title__text, h3")?.closest("a") ||
-      entry.link;
+      const titleLink =
+        row.querySelector("a.ipc-title-link-wrapper") ||
+        row.querySelector("h3.ipc-title__text, h3")?.closest("a") ||
+        entry.link;
 
-    if (titleLink?.parentElement) {
-      titleLink.insertAdjacentElement("afterend", btn);
-      return;
+      if (titleLink?.parentElement) {
+        titleLink.insertAdjacentElement("afterend", btn);
+      } else {
+        row.prepend(btn);
+      }
     }
 
-    row.prepend(btn);
+    btn.textContent = marked ? "Seen ✓" : "Seen";
+    btn.classList.toggle(BTN_SEEN_CLASS, marked);
+    btn.title = marked
+      ? year
+        ? `Marked seen · ${year} (click to unmark)`
+        : "Marked seen (click to unmark)"
+      : year
+        ? `Hide this film (mark as seen) · ${year}`
+        : "Hide this film (mark as seen)";
+    btn.setAttribute("aria-label", marked ? `Unmark ${title} as seen` : `Mark ${title} as seen`);
   }
 
   function applyState() {
@@ -286,12 +303,13 @@
       if (year != null) row.setAttribute(YEAR_ATTR, String(year));
       else row.removeAttribute(YEAR_ATTR);
 
-      if (seenTitles[id]) {
+      // Seen hiding is skipped while the temporary "show seen" switch is on.
+      if (!ignoreSeen && seenTitles[id]) {
         row.classList.add(HIDDEN_CLASS);
         continue;
       }
 
-      // Year filter only for remaining (unseen) films.
+      // Year filter applies to whatever is currently visible (all films when ignoreSeen).
       if (yearFilter != null && year !== yearFilter) {
         row.classList.add(HIDDEN_CLASS);
         continue;
@@ -322,6 +340,10 @@
     if (changes[YEAR_KEY]) {
       const raw = changes[YEAR_KEY].newValue;
       yearFilter = typeof raw === "number" ? raw : null;
+      changed = true;
+    }
+    if (changes[IGNORE_SEEN_KEY]) {
+      ignoreSeen = changes[IGNORE_SEEN_KEY].newValue === true;
       changed = true;
     }
     if (changed) applyState();

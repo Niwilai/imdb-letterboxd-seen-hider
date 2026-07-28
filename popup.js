@@ -1,5 +1,6 @@
 const SEEN_KEY = "seenTitles";
 const YEAR_KEY = "yearFilter";
+const IGNORE_SEEN_KEY = "ignoreSeen";
 const TOP_TOTAL = 250;
 const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
@@ -12,6 +13,8 @@ const clearBtn = document.getElementById("clear");
 const yearsEl = document.getElementById("years");
 const customYearForm = document.getElementById("custom-year-form");
 const customYearInput = document.getElementById("custom-year");
+const ignoreSeenBtn = document.getElementById("ignore-seen");
+const filterHint = document.getElementById("filter-hint");
 
 function recentYears() {
   const current = new Date().getFullYear();
@@ -19,9 +22,10 @@ function recentYears() {
 }
 
 function loadState() {
-  return chrome.storage.local.get([SEEN_KEY, YEAR_KEY]).then((data) => ({
+  return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
     seen: data[SEEN_KEY] || {},
     yearFilter: typeof data[YEAR_KEY] === "number" ? data[YEAR_KEY] : null,
+    ignoreSeen: data[IGNORE_SEEN_KEY] === true,
   }));
 }
 
@@ -33,10 +37,25 @@ function saveYearFilter(year) {
   return chrome.storage.local.set({ [YEAR_KEY]: year });
 }
 
+function saveIgnoreSeen(ignoreSeen) {
+  return chrome.storage.local.set({ [IGNORE_SEEN_KEY]: ignoreSeen });
+}
+
 function parseYear(value) {
   const year = Number.parseInt(String(value).trim(), 10);
   if (!Number.isFinite(year) || year < MIN_YEAR || year > MAX_YEAR) return null;
   return year;
+}
+
+function renderIgnoreSeen(ignoreSeen) {
+  ignoreSeenBtn.setAttribute("aria-pressed", String(ignoreSeen));
+  ignoreSeenBtn.classList.toggle("is-active", ignoreSeen);
+  ignoreSeenBtn.textContent = ignoreSeen
+    ? "Showing seen films (temporary)"
+    : "Temporarily show seen films";
+  filterHint.textContent = ignoreSeen
+    ? "Seen marks are kept. Year filter applies to all films."
+    : "Hides seen films, then filters what’s left by year.";
 }
 
 function renderYears(selected) {
@@ -45,7 +64,6 @@ function renderYears(selected) {
   const presets = recentYears();
   const options = [null, ...presets];
 
-  // Keep a custom year visible as an active chip when it isn't in the preset row
   if (selected != null && !presets.includes(selected)) {
     options.push(selected);
   }
@@ -103,6 +121,11 @@ function renderSeen(seen) {
   }
 }
 
+ignoreSeenBtn.addEventListener("click", () => {
+  const next = ignoreSeenBtn.getAttribute("aria-pressed") !== "true";
+  saveIgnoreSeen(next).then(() => renderIgnoreSeen(next));
+});
+
 customYearForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const year = parseYear(customYearInput.value);
@@ -120,11 +143,12 @@ customYearInput.addEventListener("input", () => {
 });
 
 clearBtn.addEventListener("click", () => {
-  if (!confirm("Show all hidden films again?")) return;
+  if (!confirm("Permanently clear all seen marks? This cannot be undone.")) return;
   saveSeen({}).then(() => renderSeen({}));
 });
 
-loadState().then(({ seen, yearFilter }) => {
+loadState().then(({ seen, yearFilter, ignoreSeen }) => {
+  renderIgnoreSeen(ignoreSeen);
   renderYears(yearFilter);
   renderSeen(seen);
 });
@@ -135,5 +159,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[YEAR_KEY]) {
     const raw = changes[YEAR_KEY].newValue;
     renderYears(typeof raw === "number" ? raw : null);
+  }
+  if (changes[IGNORE_SEEN_KEY]) {
+    renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);
   }
 });

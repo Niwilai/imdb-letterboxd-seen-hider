@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "IMDb Top 250 Seen Hider",
-  "version": "1.1.4",
-  "description": "Hide seen films on the IMDb Top 250 chart and filter remaining titles by year.",
+  "version": "1.2.0",
+  "description": "Hide seen films on the IMDb Top 250 chart and filter by year, with a temporary show-seen switch.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.imdb.com/*"],
   "action": {
