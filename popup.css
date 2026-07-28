@@ -114,3 +114,48 @@ body {
   opacity: 0.45;
   cursor: default;
 }
+
+.filter {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.filter h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.year-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.year-btn:hover {
+  border-color: var(--accent);
+}
+
+.year-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #111;
+  font-weight: 600;
+}
