@@ -14,7 +14,7 @@ Marking a film on one site hides it on both (bidirectional cross-matching).
 - **Year filter** — show only films from a specific year (presets + custom input)
 - **Temporary show** — toggle to reveal all seen films without losing your marks
 - Cross-site matching uses normalized English titles + release year
-- All data stored in `chrome.storage.sync` — syncs across your Chrome browsers via your Google account
+- All data stored locally in `chrome.storage.local` — nothing sent anywhere
 
 ## Cross-site matching
 
