@@ -172,6 +172,9 @@ yearRangeForm.addEventListener("submit", (event) => {
   saveYearFilter(range).then(() => renderYears(range));
 });
 
+const importBtn = document.getElementById("import");
+const importFile = document.getElementById("import-file");
+
 exportBtn.addEventListener("click", () => {
   loadState().then(({ seenTitles }) => {
     const blob = new Blob([JSON.stringify(seenTitles, null, 2)], { type: "application/json" });
@@ -182,6 +185,32 @@ exportBtn.addEventListener("click", () => {
     a.click();
     URL.revokeObjectURL(url);
   });
+});
+
+importBtn.addEventListener("click", () => importFile.click());
+
+importFile.addEventListener("change", () => {
+  const file = importFile.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const imported = migrateSeen(data);
+      if (Object.keys(imported).length === 0) {
+        alert("No valid entries found in file.");
+        return;
+      }
+      loadState().then(({ seenTitles }) => {
+        const merged = { ...seenTitles, ...imported };
+        saveSeen(merged).then(() => renderSeen(merged));
+      });
+    } catch {
+      alert("Invalid JSON file.");
+    }
+  };
+  reader.readAsText(file);
+  importFile.value = "";
 });
 
 loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
