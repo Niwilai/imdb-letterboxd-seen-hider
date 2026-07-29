@@ -34,8 +34,7 @@
     },
     {
       "matches": [
-        "https://letterboxd.com/official/list/letterboxds-top-500-films*",
-        "https://letterboxd.com/official/list/top-250-horror-films*"
+        "https://letterboxd.com/official/list/*"
       ],
       "js": ["shared.js", "content-letterboxd.js"],
       "css": ["content.css"],
