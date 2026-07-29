@@ -45,10 +45,26 @@ var SeenHider = (() => {
     return out;
   }
 
+  function parseYearFilter(raw) {
+    if (raw == null) return null;
+    if (typeof raw === "number") return raw;
+    if (typeof raw === "object" && (raw.from != null || raw.to != null)) return raw;
+    return null;
+  }
+
+  function yearMatchesFilter(year, filter) {
+    if (filter == null) return true;
+    if (year == null) return false;
+    if (typeof filter === "number") return year === filter;
+    const from = typeof filter.from === "number" ? filter.from : -Infinity;
+    const to = typeof filter.to === "number" ? filter.to : Infinity;
+    return year >= from && year <= to;
+  }
+
   function loadState() {
     return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
       seenTitles: migrateSeen(data[SEEN_KEY]),
-      yearFilter: typeof data[YEAR_KEY] === "number" ? data[YEAR_KEY] : null,
+      yearFilter: parseYearFilter(data[YEAR_KEY]),
       ignoreSeen: data[IGNORE_SEEN_KEY] === true,
     }));
   }
@@ -106,5 +122,7 @@ var SeenHider = (() => {
     englishTitleOf,
     matchesSeen,
     findSeenKey,
+    parseYearFilter,
+    yearMatchesFilter,
   };
 })();

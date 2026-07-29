@@ -1,4 +1,4 @@
-const { SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, loadState, saveSeen, migrateSeen } = SeenHider;
+const { SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, loadState, saveSeen, migrateSeen, parseYearFilter } = SeenHider;
 const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
@@ -10,6 +10,9 @@ const clearBtn = document.getElementById("clear");
 const yearsEl = document.getElementById("years");
 const customYearForm = document.getElementById("custom-year-form");
 const customYearInput = document.getElementById("custom-year");
+const yearRangeForm = document.getElementById("year-range-form");
+const yearFromInput = document.getElementById("year-from");
+const yearToInput = document.getElementById("year-to");
 const ignoreSeenBtn = document.getElementById("ignore-seen");
 const filterHint = document.getElementById("filter-hint");
 
@@ -43,23 +46,49 @@ function renderIgnoreSeen(val) {
     : "Hides seen films, then filters what's left by year.";
 }
 
+function isRange(filter) {
+  return filter != null && typeof filter === "object";
+}
+
+function filterLabel(filter) {
+  if (filter == null) return "All";
+  if (typeof filter === "number") return String(filter);
+  const from = filter.from != null ? filter.from : "…";
+  const to = filter.to != null ? filter.to : "…";
+  return `${from}–${to}`;
+}
+
 function renderYears(selected) {
   yearsEl.replaceChildren();
   const presets = recentYears();
   const options = [null, ...presets];
-  if (selected != null && !presets.includes(selected)) options.push(selected);
+  if (typeof selected === "number" && !presets.includes(selected)) options.push(selected);
 
   for (const year of options) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "year-btn";
     btn.textContent = year == null ? "All" : String(year);
-    btn.setAttribute("aria-pressed", String(year === selected));
-    if (year === selected) btn.classList.add("is-active");
+    const active = !isRange(selected) && year === selected;
+    btn.setAttribute("aria-pressed", String(active));
+    if (active) btn.classList.add("is-active");
     btn.addEventListener("click", () => saveYearFilter(year).then(() => renderYears(year)));
     yearsEl.appendChild(btn);
   }
-  customYearInput.value = selected != null ? String(selected) : "";
+
+  if (isRange(selected)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "year-btn is-active";
+    btn.textContent = filterLabel(selected);
+    btn.setAttribute("aria-pressed", "true");
+    btn.addEventListener("click", () => saveYearFilter(null).then(() => renderYears(null)));
+    yearsEl.appendChild(btn);
+  }
+
+  customYearInput.value = typeof selected === "number" ? String(selected) : "";
+  yearFromInput.value = isRange(selected) && selected.from != null ? String(selected.from) : "";
+  yearToInput.value = isRange(selected) && selected.to != null ? String(selected.to) : "";
 }
 
 function displayTitle(entry) {
@@ -126,6 +155,23 @@ customYearForm.addEventListener("submit", (event) => {
 
 customYearInput.addEventListener("input", () => customYearInput.setCustomValidity(""));
 
+yearRangeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const from = parseYear(yearFromInput.value);
+  const to = parseYear(yearToInput.value);
+  if (from == null && to == null) {
+    yearFromInput.setCustomValidity("Enter at least one year");
+    yearFromInput.reportValidity();
+    return;
+  }
+  yearFromInput.setCustomValidity("");
+  yearToInput.setCustomValidity("");
+  const range = {};
+  if (from != null) range.from = from;
+  if (to != null) range.to = to;
+  saveYearFilter(range).then(() => renderYears(range));
+});
+
 clearBtn.addEventListener("click", () => {
   if (!confirm("Permanently clear all seen marks? This cannot be undone.")) return;
   saveSeen({}).then(() => renderSeen({}));
@@ -140,6 +186,6 @@ loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[SEEN_KEY]) renderSeen(migrateSeen(changes[SEEN_KEY].newValue));
-  if (changes[YEAR_KEY]) renderYears(typeof changes[YEAR_KEY].newValue === "number" ? changes[YEAR_KEY].newValue : null);
+  if (changes[YEAR_KEY]) renderYears(parseYearFilter(changes[YEAR_KEY].newValue));
   if (changes[IGNORE_SEEN_KEY]) renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);
 });

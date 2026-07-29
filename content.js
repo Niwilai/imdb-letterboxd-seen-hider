@@ -1,7 +1,7 @@
 (() => {
   const {
     SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY,
-    loadState, saveSeen, migrateSeen, matchesSeen,
+    loadState, saveSeen, migrateSeen, matchesSeen, parseYearFilter, yearMatchesFilter,
   } = SeenHider;
 
   const BTN_CLASS = "imdb-seen-hider-btn";
@@ -272,7 +272,7 @@
         continue;
       }
 
-      if (yearFilter != null && year !== yearFilter) {
+      if (yearFilter != null && !yearMatchesFilter(year, yearFilter)) {
         row.classList.add(HIDDEN_CLASS);
         continue;
       }
@@ -293,7 +293,7 @@
     if (area !== "local") return;
     let changed = false;
     if (changes[SEEN_KEY]) { seenTitles = migrateSeen(changes[SEEN_KEY].newValue); changed = true; }
-    if (changes[YEAR_KEY]) { yearFilter = typeof changes[YEAR_KEY].newValue === "number" ? changes[YEAR_KEY].newValue : null; changed = true; }
+    if (changes[YEAR_KEY]) { yearFilter = parseYearFilter(changes[YEAR_KEY].newValue); changed = true; }
     if (changes[IGNORE_SEEN_KEY]) { ignoreSeen = changes[IGNORE_SEEN_KEY].newValue === true; changed = true; }
     if (changed) applyState();
   });
