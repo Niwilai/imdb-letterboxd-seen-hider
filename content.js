@@ -290,7 +290,7 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local") return;
+    if (area !== "sync") return;
     let changed = false;
     if (changes[SEEN_KEY]) { seenTitles = migrateSeen(changes[SEEN_KEY].newValue); changed = true; }
     if (changes[YEAR_KEY]) { yearFilter = parseYearFilter(changes[YEAR_KEY].newValue); changed = true; }

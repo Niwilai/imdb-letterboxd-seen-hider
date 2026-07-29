@@ -22,11 +22,11 @@ function recentYears() {
 }
 
 function saveYearFilter(year) {
-  return chrome.storage.local.set({ [YEAR_KEY]: year });
+  return SeenHider.STORAGE.set({ [YEAR_KEY]: year });
 }
 
 function saveIgnoreSeen(val) {
-  return chrome.storage.local.set({ [IGNORE_SEEN_KEY]: val });
+  return SeenHider.STORAGE.set({ [IGNORE_SEEN_KEY]: val });
 }
 
 function parseYear(value) {
@@ -220,7 +220,7 @@ loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local") return;
+  if (area !== "sync") return;
   if (changes[SEEN_KEY]) renderSeen(migrateSeen(changes[SEEN_KEY].newValue));
   if (changes[YEAR_KEY]) renderYears(parseYearFilter(changes[YEAR_KEY].newValue));
   if (changes[IGNORE_SEEN_KEY]) renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);

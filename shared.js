@@ -61,16 +61,35 @@ var SeenHider = (() => {
     return year >= from && year <= to;
   }
 
+  const STORAGE = chrome.storage.sync;
+  const MIGRATED_KEY = "_migratedToSync";
+
+  function migrateLocalToSync() {
+    return chrome.storage.local.get(null).then((local) => {
+      if (!local[SEEN_KEY] || local[MIGRATED_KEY]) return;
+      return STORAGE.get(SEEN_KEY).then((sync) => {
+        const merged = { ...migrateSeen(local[SEEN_KEY]), ...migrateSeen(sync[SEEN_KEY]) };
+        return STORAGE.set({
+          [SEEN_KEY]: merged,
+          [YEAR_KEY]: local[YEAR_KEY] ?? null,
+          [IGNORE_SEEN_KEY]: local[IGNORE_SEEN_KEY] ?? false,
+        }).then(() => chrome.storage.local.set({ [MIGRATED_KEY]: true }));
+      });
+    });
+  }
+
   function loadState() {
-    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
-      seenTitles: migrateSeen(data[SEEN_KEY]),
-      yearFilter: parseYearFilter(data[YEAR_KEY]),
-      ignoreSeen: data[IGNORE_SEEN_KEY] === true,
-    }));
+    return migrateLocalToSync().then(() =>
+      STORAGE.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
+        seenTitles: migrateSeen(data[SEEN_KEY]),
+        yearFilter: parseYearFilter(data[YEAR_KEY]),
+        ignoreSeen: data[IGNORE_SEEN_KEY] === true,
+      }))
+    );
   }
 
   function saveSeen(seenTitles) {
-    return chrome.storage.local.set({ [SEEN_KEY]: seenTitles });
+    return STORAGE.set({ [SEEN_KEY]: seenTitles });
   }
 
   function englishTitleOf(entry) {
@@ -118,6 +137,7 @@ var SeenHider = (() => {
     normalizeTitle,
     migrateSeen,
     loadState,
+    STORAGE,
     saveSeen,
     englishTitleOf,
     matchesSeen,
