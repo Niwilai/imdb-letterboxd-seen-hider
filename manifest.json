@@ -1,13 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "IMDb Top 250 Seen Hider",
-  "version": "1.2.0",
-  "description": "Hide seen films on the IMDb Top 250 chart and filter by year, with a temporary show-seen switch.",
+  "name": "IMDb & Letterboxd Seen Hider",
+  "version": "2.0.0",
+  "description": "Hide seen films on IMDb Top 250 and Letterboxd Top 500 with bidirectional cross-matching.",
   "permissions": ["storage"],
-  "host_permissions": ["https://www.imdb.com/*"],
+  "host_permissions": [
+    "https://www.imdb.com/*",
+    "https://letterboxd.com/*"
+  ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "IMDb Seen Hider",
+    "default_title": "Seen Hider",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -25,7 +28,15 @@
         "https://www.imdb.com/chart/top*",
         "https://www.imdb.com/*/chart/top*"
       ],
-      "js": ["content.js"],
+      "js": ["shared.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://letterboxd.com/official/list/letterboxds-top-500-films*"
+      ],
+      "js": ["shared.js", "content-letterboxd.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }

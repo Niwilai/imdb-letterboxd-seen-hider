@@ -1,0 +1,110 @@
+// Shared helpers for IMDb + Letterboxd content scripts and popup.
+//
+// Storage shape:
+//   seenTitles = {
+//     "tt0050083": { title: "Die zwölf Geschworenen", titleEnglish: "12 Angry Men", year: 1957, source: "imdb" },
+//     "12-angry-men": { title: "12 Angry Men", year: 1957, source: "letterboxd" }
+//   }
+//
+// IMDb entries are keyed by tt id; Letterboxd entries by slug.
+// Cross-matching uses titleEnglish (IMDb) or title (Letterboxd) + year.
+
+var SeenHider = (() => {
+  const SEEN_KEY = "seenTitles";
+  const YEAR_KEY = "yearFilter";
+  const IGNORE_SEEN_KEY = "ignoreSeen";
+
+  function normalizeTitle(title) {
+    if (!title) return "";
+    return title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[''`]/g, "")
+      .replace(/[^\w\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(the|a|an)\s+/, "");
+  }
+
+  function migrateSeen(raw) {
+    if (!raw || typeof raw !== "object") return {};
+    const out = {};
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === "string") {
+        out[key] = { title: value, titleEnglish: null, year: null, source: "imdb" };
+      } else if (value && typeof value === "object") {
+        out[key] = {
+          title: value.title || null,
+          titleEnglish: value.titleEnglish || null,
+          year: typeof value.year === "number" ? value.year : null,
+          source: value.source || (/^tt\d+$/.test(key) ? "imdb" : "letterboxd"),
+        };
+      }
+    }
+    return out;
+  }
+
+  function loadState() {
+    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
+      seenTitles: migrateSeen(data[SEEN_KEY]),
+      yearFilter: typeof data[YEAR_KEY] === "number" ? data[YEAR_KEY] : null,
+      ignoreSeen: data[IGNORE_SEEN_KEY] === true,
+    }));
+  }
+
+  function saveSeen(seenTitles) {
+    return chrome.storage.local.set({ [SEEN_KEY]: seenTitles });
+  }
+
+  function englishTitleOf(entry) {
+    if (entry.source === "letterboxd") return entry.title;
+    return entry.titleEnglish || entry.title;
+  }
+
+  /**
+   * Check if a title+year matches any seen entry (from either source).
+   * Used by Letterboxd to check IMDb marks, and by IMDb to check Letterboxd marks.
+   */
+  function matchesSeen(seenTitles, englishTitle, year) {
+    const norm = normalizeTitle(englishTitle);
+    if (!norm) return false;
+
+    for (const entry of Object.values(seenTitles)) {
+      const entryNorm = normalizeTitle(englishTitleOf(entry));
+      if (entryNorm !== norm) continue;
+      if (entry.year != null && year != null && entry.year !== year) continue;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Find the key of a matching seen entry (for bidirectional lookup).
+   */
+  function findSeenKey(seenTitles, englishTitle, year) {
+    const norm = normalizeTitle(englishTitle);
+    if (!norm) return null;
+
+    for (const [key, entry] of Object.entries(seenTitles)) {
+      const entryNorm = normalizeTitle(englishTitleOf(entry));
+      if (entryNorm !== norm) continue;
+      if (entry.year != null && year != null && entry.year !== year) continue;
+      return key;
+    }
+    return null;
+  }
+
+  return {
+    SEEN_KEY,
+    YEAR_KEY,
+    IGNORE_SEEN_KEY,
+    normalizeTitle,
+    migrateSeen,
+    loadState,
+    saveSeen,
+    englishTitleOf,
+    matchesSeen,
+    findSeenKey,
+  };
+})();

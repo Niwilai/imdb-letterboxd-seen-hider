@@ -1,56 +1,47 @@
-# IMDb Top 250 Seen Hider
+# IMDb & Letterboxd Seen Hider
 
-A Chrome extension (Manifest V3) for working through the [IMDb Top 250](https://www.imdb.com/chart/top/) chart without repeatedly scrolling past films you’ve already watched.
+A Chrome extension that hides films you've already seen on:
 
-It runs on the English chart (`/chart/top`) and locale variants such as the German chart (`/de/chart/top`). Marked titles stay hidden until you unhide them or clear the list. You can also filter the list by release year, including temporarily showing seen films so a year filter covers the full chart.
+- **IMDb Top 250** (`imdb.com/chart/top`)
+- **Letterboxd Top 500** (`letterboxd.com/official/list/letterboxds-top-500-films/detail`)
+
+Marking a film on one site hides it on both (bidirectional cross-matching).
 
 ## Features
 
-- **Mark as seen** — each chart row gets a **Seen** button; clicking it hides that title immediately
-- **Persistent marks** — seen titles are stored in `chrome.storage.local` (no IMDb login or account required)
-- **Year filter** — preset chips for the last 10 years, plus a custom year field for any year
-- **Temporarily show seen films** — pauses hiding without clearing your marks, so you can browse or filter by year across all 250 titles
-- **Popup management** — review seen titles, unhide one by one, or permanently clear the seen list
-- **Live updates** — changing filters or marks in the popup updates an open chart tab without a reload
+- One-click **Seen** button next to each film
+- Films disappear from the list once marked
+- **Year filter** — show only films from a specific year (presets + custom input)
+- **Temporary show** — toggle to reveal all seen films without losing your marks
+- Cross-site matching uses normalized English titles + release year
+- All data stored locally in `chrome.storage.local` — nothing sent anywhere
 
-## Install (unpacked)
+## Cross-site matching
+
+When you mark a film on IMDb while using the **English** version of the page, the English title is stored automatically. That title is then matched against Letterboxd entries (which are always in English).
+
+If you use IMDb in another language, visit the English chart once (`imdb.com/chart/top`) so the extension can backfill English titles for your existing marks.
+
+Letterboxd titles are always in English, so marking a film there automatically enables cross-matching with IMDb.
+
+## Installation
 
 1. Clone or download this repository
-2. Open `chrome://extensions`
-3. Turn on **Developer mode**
-4. Click **Load unpacked** and select this project folder
-5. Open [https://www.imdb.com/chart/top/](https://www.imdb.com/chart/top/) or [https://www.imdb.com/de/chart/top/](https://www.imdb.com/de/chart/top/)
-6. After code changes, click **Reload** on the extension card, then hard-refresh the chart page
+2. Open `chrome://extensions` and enable **Developer mode**
+3. Click **Load unpacked** and select the project folder
+4. Navigate to the IMDb Top 250 or Letterboxd Top 500
 
 ## Usage
 
-1. On the Top 250 page, click **Seen** next to a film to hide it
-2. Open the extension popup from the toolbar to:
-   - Filter by a recent year or enter a **custom year**
-   - Turn on **Temporarily show seen films** when you want year filtering (or browsing) to include marked titles
-   - **Unhide** individual films from the seen list
-   - **Clear seen list** to permanently delete all marks (this is not temporary)
-
-**Temporarily show seen films** keeps every mark and only stops hiding them.  
-**Clear seen list** permanently removes all seen marks.
-
-## How it works
-
-| Piece | Role |
-| --- | --- |
-| `content.js` / `content.css` | Injects **Seen** controls on chart rows, hides matching titles, applies year / show-seen state |
-| `popup.html` / `popup.js` / `popup.css` | UI for year filters, temporary show-seen switch, and seen-list management |
-| `manifest.json` | Manifest V3 config: storage permission, chart URL matches, popup + icons |
-| `icons/` | Toolbar / extension icons |
-
-Seen titles are keyed by IMDb ID (`tt…`). Release years are read from each row’s metadata (and from embedded page data when available).
+- Click **Seen** next to any film to hide it
+- Click the extension icon to manage marks, filter by year, or temporarily show all films
+- Use **Unhide** in the popup to restore individual films
+- Use **Clear all** to reset everything
 
 ## Privacy
 
-- No network requests are made by the extension itself
-- No analytics or external services
-- All state stays in your browser’s local extension storage
+All data stays in your browser. No external requests are made.
 
 ## Attribution
 
-This project was written with AI assistance (Cursor).
+This extension was written with AI assistance.

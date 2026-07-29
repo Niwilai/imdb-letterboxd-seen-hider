@@ -1,7 +1,4 @@
-const SEEN_KEY = "seenTitles";
-const YEAR_KEY = "yearFilter";
-const IGNORE_SEEN_KEY = "ignoreSeen";
-const TOP_TOTAL = 250;
+const { SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, loadState, saveSeen, migrateSeen } = SeenHider;
 const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
@@ -21,24 +18,12 @@ function recentYears() {
   return Array.from({ length: YEAR_COUNT }, (_, i) => current - i);
 }
 
-function loadState() {
-  return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
-    seen: data[SEEN_KEY] || {},
-    yearFilter: typeof data[YEAR_KEY] === "number" ? data[YEAR_KEY] : null,
-    ignoreSeen: data[IGNORE_SEEN_KEY] === true,
-  }));
-}
-
-function saveSeen(seen) {
-  return chrome.storage.local.set({ [SEEN_KEY]: seen });
-}
-
 function saveYearFilter(year) {
   return chrome.storage.local.set({ [YEAR_KEY]: year });
 }
 
-function saveIgnoreSeen(ignoreSeen) {
-  return chrome.storage.local.set({ [IGNORE_SEEN_KEY]: ignoreSeen });
+function saveIgnoreSeen(val) {
+  return chrome.storage.local.set({ [IGNORE_SEEN_KEY]: val });
 }
 
 function parseYear(value) {
@@ -47,26 +32,22 @@ function parseYear(value) {
   return year;
 }
 
-function renderIgnoreSeen(ignoreSeen) {
-  ignoreSeenBtn.setAttribute("aria-pressed", String(ignoreSeen));
-  ignoreSeenBtn.classList.toggle("is-active", ignoreSeen);
-  ignoreSeenBtn.textContent = ignoreSeen
+function renderIgnoreSeen(val) {
+  ignoreSeenBtn.setAttribute("aria-pressed", String(val));
+  ignoreSeenBtn.classList.toggle("is-active", val);
+  ignoreSeenBtn.textContent = val
     ? "Showing seen films (temporary)"
     : "Temporarily show seen films";
-  filterHint.textContent = ignoreSeen
+  filterHint.textContent = val
     ? "Seen marks are kept. Year filter applies to all films."
-    : "Hides seen films, then filters what’s left by year.";
+    : "Hides seen films, then filters what's left by year.";
 }
 
 function renderYears(selected) {
   yearsEl.replaceChildren();
-
   const presets = recentYears();
   const options = [null, ...presets];
-
-  if (selected != null && !presets.includes(selected)) {
-    options.push(selected);
-  }
+  if (selected != null && !presets.includes(selected)) options.push(selected);
 
   for (const year of options) {
     const btn = document.createElement("button");
@@ -75,42 +56,47 @@ function renderYears(selected) {
     btn.textContent = year == null ? "All" : String(year);
     btn.setAttribute("aria-pressed", String(year === selected));
     if (year === selected) btn.classList.add("is-active");
-    btn.addEventListener("click", () => {
-      saveYearFilter(year).then(() => renderYears(year));
-    });
+    btn.addEventListener("click", () => saveYearFilter(year).then(() => renderYears(year)));
     yearsEl.appendChild(btn);
   }
-
   customYearInput.value = selected != null ? String(selected) : "";
+}
+
+function displayTitle(entry) {
+  return entry.title || entry.titleEnglish || "Unknown";
 }
 
 function renderSeen(seen) {
   const entries = Object.entries(seen).sort((a, b) =>
-    a[1].localeCompare(b[1], undefined, { sensitivity: "base" })
+    displayTitle(a[1]).localeCompare(displayTitle(b[1]), undefined, { sensitivity: "base" })
   );
 
   listEl.replaceChildren();
   const count = entries.length;
-  countEl.textContent = `${count} / ${TOP_TOTAL} seen`;
+  const imdbCount = entries.filter(([k]) => /^tt\d+$/.test(k)).length;
+  const lbCount = count - imdbCount;
+  countEl.textContent = `${count} seen${imdbCount && lbCount ? ` (${imdbCount} IMDb, ${lbCount} LB)` : ""}`;
   emptyEl.hidden = count > 0;
   clearBtn.disabled = count === 0;
 
-  for (const [id, title] of entries) {
+  for (const [id, entry] of entries) {
     const li = document.createElement("li");
     li.className = "item";
 
     const name = document.createElement("span");
     name.className = "title";
-    name.textContent = title;
-    name.title = `${title} (${id})`;
+    const yearSuffix = entry.year != null ? ` (${entry.year})` : "";
+    const src = entry.source === "letterboxd" ? " \xb7 LB" : " \xb7 IMDb";
+    name.textContent = `${displayTitle(entry)}${yearSuffix}${src}`;
+    name.title = `${entry.titleEnglish || entry.title || id}${yearSuffix} — ${id}`;
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "unhide";
     btn.textContent = "Unhide";
     btn.addEventListener("click", () => {
-      loadState().then(({ seen: current }) => {
-        const next = { ...current };
+      loadState().then(({ seenTitles }) => {
+        const next = { ...seenTitles };
         delete next[id];
         return saveSeen(next).then(() => renderSeen(next));
       });
@@ -138,29 +124,22 @@ customYearForm.addEventListener("submit", (event) => {
   saveYearFilter(year).then(() => renderYears(year));
 });
 
-customYearInput.addEventListener("input", () => {
-  customYearInput.setCustomValidity("");
-});
+customYearInput.addEventListener("input", () => customYearInput.setCustomValidity(""));
 
 clearBtn.addEventListener("click", () => {
   if (!confirm("Permanently clear all seen marks? This cannot be undone.")) return;
   saveSeen({}).then(() => renderSeen({}));
 });
 
-loadState().then(({ seen, yearFilter, ignoreSeen }) => {
+loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
   renderIgnoreSeen(ignoreSeen);
   renderYears(yearFilter);
-  renderSeen(seen);
+  renderSeen(seenTitles);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes[SEEN_KEY]) renderSeen(changes[SEEN_KEY].newValue || {});
-  if (changes[YEAR_KEY]) {
-    const raw = changes[YEAR_KEY].newValue;
-    renderYears(typeof raw === "number" ? raw : null);
-  }
-  if (changes[IGNORE_SEEN_KEY]) {
-    renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);
-  }
+  if (changes[SEEN_KEY]) renderSeen(migrateSeen(changes[SEEN_KEY].newValue));
+  if (changes[YEAR_KEY]) renderYears(typeof changes[YEAR_KEY].newValue === "number" ? changes[YEAR_KEY].newValue : null);
+  if (changes[IGNORE_SEEN_KEY]) renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);
 });
