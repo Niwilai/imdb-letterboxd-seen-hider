@@ -6,7 +6,7 @@ const MAX_YEAR = 2100;
 const listEl = document.getElementById("list");
 const emptyEl = document.getElementById("empty");
 const countEl = document.getElementById("count");
-const clearBtn = document.getElementById("clear");
+const exportBtn = document.getElementById("export");
 const yearsEl = document.getElementById("years");
 const customYearForm = document.getElementById("custom-year-form");
 const customYearInput = document.getElementById("custom-year");
@@ -106,7 +106,7 @@ function renderSeen(seen) {
   const lbCount = count - imdbCount;
   countEl.textContent = `${count} seen${imdbCount && lbCount ? ` (${imdbCount} IMDb, ${lbCount} LB)` : ""}`;
   emptyEl.hidden = count > 0;
-  clearBtn.disabled = count === 0;
+  exportBtn.disabled = count === 0;
 
   for (const [id, entry] of entries) {
     const li = document.createElement("li");
@@ -172,9 +172,16 @@ yearRangeForm.addEventListener("submit", (event) => {
   saveYearFilter(range).then(() => renderYears(range));
 });
 
-clearBtn.addEventListener("click", () => {
-  if (!confirm("Permanently clear all seen marks? This cannot be undone.")) return;
-  saveSeen({}).then(() => renderSeen({}));
+exportBtn.addEventListener("click", () => {
+  loadState().then(({ seenTitles }) => {
+    const blob = new Blob([JSON.stringify(seenTitles, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "seen-films.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
 });
 
 loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
