@@ -221,7 +221,7 @@
 
   function ensureButton(entry) {
     const { id, row, title, year } = entry;
-    const marked = Boolean(seenTitles[id]);
+    const marked = isSeen(id, title, year);
     let btn = row.querySelector(`.${BTN_CLASS}`);
 
     if (!btn) {
@@ -231,8 +231,14 @@
       btn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
+        const englishTitle = isPageEnglish() ? title : null;
+        const crossKey = !seenTitles[id] && englishTitle ? SeenHider.findSeenKey(seenTitles, englishTitle, year) : null;
         if (seenTitles[id]) {
           unmarkSeen(id).then(() => applyState());
+        } else if (crossKey) {
+          const next = { ...seenTitles };
+          delete next[crossKey];
+          saveSeen(next).then(() => { seenTitles = next; applyState(); });
         } else {
           markSeen(id, title, year).then(() => applyState());
         }

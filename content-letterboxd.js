@@ -124,7 +124,8 @@
 
   function ensureButton(entry) {
     const { slug, row, title, year } = entry;
-    const marked = Boolean(seenTitles[slug]);
+    const marked = isSeen(slug, title, year);
+    const crossKey = !seenTitles[slug] ? SeenHider.findSeenKey(seenTitles, title, year) : null;
     let btn = row.querySelector(`.${BTN_CLASS}`);
 
     if (!btn) {
@@ -134,8 +135,11 @@
       btn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (seenTitles[slug]) {
-          unmarkSeen(slug).then(() => applyState());
+        const directKey = seenTitles[slug] ? slug : SeenHider.findSeenKey(seenTitles, title, year);
+        if (directKey) {
+          const next = { ...seenTitles };
+          delete next[directKey];
+          saveSeen(next).then(() => { seenTitles = next; applyState(); });
         } else {
           markSeen(slug, title, year).then(() => applyState());
         }
