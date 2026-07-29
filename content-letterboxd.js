@@ -37,13 +37,21 @@
 
   function findListRow(el) {
     if (!el) return null;
+    // Detail view uses table rows
     const tr = el.closest("tr");
     if (tr?.querySelector('a[href*="/film/"]')) return tr;
-    return el.closest("li.poster-container") ||
+    // Detail list: each film is in a .film-detail inside a list-item wrapper
+    const detail = el.closest(".film-detail");
+    if (detail) return detail;
+    // List entries often have a direct parent li or article
+    const listItem = el.closest("li");
+    if (listItem?.querySelector('a[href*="/film/"]')) return listItem;
+    // Poster/grid view
+    const poster = el.closest("li.poster-container") ||
       el.closest("li.film-poster-container") ||
-      el.closest("li") ||
-      el.closest(".poster-container") ||
-      el;
+      el.closest("li[class*='poster']");
+    if (poster) return poster;
+    return el.closest(".poster-container") || el;
   }
 
   function collectEntries() {
