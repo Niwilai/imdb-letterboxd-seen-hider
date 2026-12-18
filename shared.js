@@ -841,7 +841,14 @@ var SeenHider = (() => {
   }
 
   function rowForFilmNode(el) {
-    const row = el.closest?.("li, article, tr, .listitem") || el;
+    // The detail list draws its divider on div.listitem, which wraps the article.
+    // Hiding only the article leaves that border behind the previous row's border.
+    const listitem = el.closest?.(".listitem, li.posteritem, li.numbered-list-item");
+    if (listitem) {
+      const marks = listitem.querySelectorAll?.("[data-item-slug], [data-film-slug]");
+      if (!marks || marks.length <= 1) return listitem;
+    }
+    const row = el.closest?.("li, article, tr") || el;
     if (row === el) return el;
     const marks = row.querySelectorAll?.("[data-item-slug], [data-film-slug]");
     if (marks && marks.length > 1) return el;

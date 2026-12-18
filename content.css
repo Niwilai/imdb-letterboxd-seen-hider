@@ -36,6 +36,16 @@
   display: none !important;
 }
 
+/* Letterboxd draws the row rule on div.listitem. Hide that box with the film,
+   and don't leave the rule on the last film that is still showing. */
+.list-detailed-entries-list > .listitem:has(.imdb-seen-hider-hidden) {
+  display: none !important;
+}
+
+.list-detailed-entries-list > .listitem:not(:has(~ .listitem:not(:has(.imdb-seen-hider-hidden)):not(.imdb-seen-hider-hidden))) {
+  border-block-end: 0 !important;
+}
+
 .imdb-seen-hider-lb {
   display: inline-flex !important;
   align-items: center;
