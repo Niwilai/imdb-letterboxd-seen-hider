@@ -13,8 +13,9 @@ Marking a film on one site hides it on both (bidirectional cross-matching).
 - Films disappear from the list once marked
 - **Year filter** — show only films from a specific year (presets + custom input)
 - **Temporary show** — toggle to reveal all seen films without losing your marks
+- **Letterboxd rank on IMDb** — each Top 250 row shows that film's place on the [Letterboxd Top 500](https://letterboxd.com/official/list/letterboxds-top-500-films/detail/) (`LB #42`), or `LB —` when it is not on that list
 - Cross-site matching uses normalized English titles + release year
-- All data stored locally in `chrome.storage.local` — nothing sent anywhere
+- All marks stored locally in `chrome.storage.local`
 
 ## Cross-site matching
 
@@ -37,10 +38,14 @@ Letterboxd titles are always in English, so marking a film there automatically e
 - Click the extension icon to manage marks, filter by year, or temporarily show all films
 - Use **Unhide** in the popup to restore individual films
 - Use **Clear all** to reset everything
+- On the English IMDb Top 250, `LB #42` is that film's place on the Letterboxd Top 500. Hover it to see both ranks. `LB —` means the film is not on the Letterboxd list
+- Use **Refresh Letterboxd ranks** in the popup if the badges are missing. Opening any page of the Letterboxd Top 500 loads the ranks; the list itself is split across pages, and the extension reads the rest
+
+Ranks are matched by English title and year, so the IMDb chart needs to be the English page (`imdb.com/chart/top`).
 
 ## Privacy
 
-All data stays in your browser. No external requests are made.
+Seen marks never leave your browser. To show Letterboxd places on IMDb, the extension requests the pages of [Letterboxd's Top 500](https://letterboxd.com/official/list/letterboxds-top-500-films/detail/) (five pages, 100 films each) and stores those ranks locally. Those requests go only to Letterboxd.
 
 ## Attribution
 

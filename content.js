@@ -1,12 +1,15 @@
 (() => {
   const {
-    SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY,
+    SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
     loadState, saveSeen, migrateSeen, matchesSeen, parseYearFilter, yearMatchesFilter,
+    indexLetterboxdRanks, letterboxdRankFor, letterboxdRankForId, normalizeRankIndex, ranksAreFresh, syncLetterboxdRanks,
+    saveImdbChart,
   } = SeenHider;
 
   const BTN_CLASS = "imdb-seen-hider-btn";
   const BTN_SEEN_CLASS = "imdb-seen-hider-btn--marked";
   const HIDDEN_CLASS = "imdb-seen-hider-hidden";
+  const LB_CLASS = "imdb-seen-hider-lb";
   const ROW_ATTR = "data-imdb-seen-hider-id";
   const YEAR_ATTR = "data-imdb-seen-hider-year";
   const TITLE_RE = /\/title\/(tt\d+)\b/;
@@ -16,13 +19,28 @@
   let yearFilter = null;
   let ignoreSeen = false;
   let yearIndex = {};
+  let chartMeta = {};
+  let letterboxdRanks = { updatedAt: 0, complete: false, films: [] };
+  let rankLookup = indexLetterboxdRanks([]);
 
   function load() {
     return loadState().then((state) => {
       seenTitles = state.seenTitles;
       yearFilter = state.yearFilter;
       ignoreSeen = state.ignoreSeen;
+      setLetterboxdRanks(state.letterboxdRanks);
     });
+  }
+
+  function setLetterboxdRanks(index) {
+    letterboxdRanks = index || { updatedAt: 0, complete: false, films: [] };
+    rankLookup = indexLetterboxdRanks(letterboxdRanks.films);
+  }
+
+  function chartPosition(row) {
+    const heading = row.querySelector("h3");
+    const match = (heading?.textContent || "").trim().match(/^(\d+)\./);
+    return match ? Number(match[1]) : null;
   }
 
   function extractId(href) {
@@ -30,26 +48,44 @@
     return match ? match[1] : null;
   }
 
+  function textField(value) {
+    if (!value) return "";
+    if (typeof value === "string") return value.trim();
+    if (typeof value.text === "string") return value.text.trim();
+    return "";
+  }
+
+  function filmYear(...values) {
+    for (const value of values) {
+      const year = typeof value === "number" ? value : null;
+      if (year >= 1880 && year <= 2100) return year;
+    }
+    return null;
+  }
+
   function rebuildYearIndex() {
-    const map = {};
-    function consider(id, year) {
+    const meta = {};
+    function add(id, title, year) {
       if (!id || !/^tt\d+$/.test(id)) return;
-      if (typeof year !== "number" || year < 1880 || year > 2100) return;
-      map[id] = year;
+      if (!meta[id]) meta[id] = { titles: [], year: null };
+      if (title && !meta[id].titles.includes(title)) meta[id].titles.push(title);
+      if (meta[id].year == null && year != null) meta[id].year = year;
     }
     function walk(node, depth) {
       if (!node || typeof node !== "object" || depth > 40) return;
       if (Array.isArray(node)) { for (const item of node) walk(item, depth + 1); return; }
-      const id =
-        (typeof node.id === "string" && node.id) ||
-        (typeof node.titleId === "string" && node.titleId) ||
-        (typeof node.const === "string" && node.const) || null;
-      let year = null;
-      if (typeof node.year === "number") year = node.year;
-      else if (typeof node.releaseYear === "number") year = node.releaseYear;
-      else if (node.releaseYear && typeof node.releaseYear.year === "number") year = node.releaseYear.year;
-      else if (node.releaseDate && typeof node.releaseDate.year === "number") year = node.releaseDate.year;
-      if (id) consider(id, year);
+      const id = [node.id, node.titleId, node.const].find((value) => typeof value === "string" && /^tt\d+$/.test(value));
+      if (id) {
+        const year = filmYear(
+          node.releaseYear?.year,
+          typeof node.releaseYear === "number" ? node.releaseYear : null,
+          node.releaseDate?.year,
+          node.year
+        );
+        add(id, textField(node.titleText), year);
+        add(id, textField(node.originalTitleText), null);
+        add(id, textField(node.primaryTitle), null);
+      }
       for (const value of Object.values(node)) walk(value, depth + 1);
     }
     const nextData = document.getElementById("__NEXT_DATA__");
@@ -57,7 +93,11 @@
     document.querySelectorAll('script[type="application/ld+json"]').forEach((script) => {
       try { walk(JSON.parse(script.textContent || "null"), 0); } catch {}
     });
-    yearIndex = map;
+    chartMeta = meta;
+    yearIndex = {};
+    for (const [id, entry] of Object.entries(meta)) {
+      if (entry.year != null) yearIndex[id] = entry.year;
+    }
   }
 
   function isChartRow(el) {
@@ -106,8 +146,10 @@
 
   function titleFrom(row, link) {
     const heading = row.querySelector("h3.ipc-title__text, h3") || link;
-    const raw = (heading.textContent || "").trim();
-    return raw.replace(/^\d+\.\s*/, "").replace(/^#\d+\s*/, "").trim() ||
+    const clone = heading.cloneNode(true);
+    clone.querySelectorAll(`.${BTN_CLASS}, .${LB_CLASS}`).forEach((el) => el.remove());
+    const raw = (clone.textContent || "").trim();
+    return raw.replace(/^\d+\.\s*/, "").replace(/^#\d+\s*/, "").replace(/\s*Seen\s*✓?\s*$/i, "").trim() ||
       extractId(link.getAttribute("href") || link.href) || "Unknown";
   }
 
@@ -119,10 +161,6 @@
         const text = (el.textContent || "").trim();
         if (PURE_YEAR_RE.test(text)) return Number(text);
       }
-    }
-    for (const el of row.querySelectorAll("span, li, time")) {
-      const text = (el.textContent || "").trim();
-      if (PURE_YEAR_RE.test(text)) return Number(text);
     }
     const heading = row.querySelector("h3");
     const paren = (heading?.textContent || "").match(/\(((?:19|20)\d{2})\)/);
@@ -263,9 +301,89 @@
     btn.setAttribute("aria-label", marked ? `Unmark ${title} as seen` : `Mark ${title} as seen`);
   }
 
+  function rankForEntry(entry) {
+    const byId = letterboxdRankForId(rankLookup, entry.id);
+    if (byId != null) return byId;
+    const year = chartMeta[entry.id]?.year ?? entry.year;
+    const titles = [...(chartMeta[entry.id]?.titles || []), entry.title];
+    for (const title of titles) {
+      if (!title) continue;
+      const rank = letterboxdRankFor(rankLookup, title, year);
+      if (rank != null) return rank;
+    }
+    return null;
+  }
+
+  function ensureLbBadge(entry) {
+    const { row } = entry;
+    const existing = row.querySelector(`.${LB_CLASS}`);
+    const rank = rankForEntry(entry);
+    const showAbsent = rank == null && letterboxdRanks.complete && isPageEnglish();
+    if (rank == null && !showAbsent) {
+      existing?.remove();
+      return false;
+    }
+
+    const badge = existing || document.createElement("span");
+    badge.className = LB_CLASS;
+    badge.classList.toggle(`${LB_CLASS}--absent`, rank == null);
+    const position = chartPosition(row);
+    const imdbBit = position ? ` · IMDb #${position}` : "";
+    if (rank == null) {
+      badge.textContent = "LB —";
+      badge.title = `Not in the Letterboxd Top 500${imdbBit}`;
+      badge.setAttribute("aria-label", `Not in the Letterboxd Top 500${imdbBit}`);
+    } else {
+      badge.textContent = `LB #${rank}`;
+      badge.title = `Letterboxd Top 500 #${rank}${imdbBit}`;
+      badge.setAttribute("aria-label", `Letterboxd Top 500 number ${rank}${imdbBit}`);
+    }
+
+    if (!existing) {
+      const btn = row.querySelector(`.${BTN_CLASS}`);
+      const titleLink =
+        row.querySelector("a.ipc-title-link-wrapper") ||
+        row.querySelector("h3.ipc-title__text, h3")?.closest("a") ||
+        entry.link;
+      if (btn) btn.insertAdjacentElement("beforebegin", badge);
+      else if (titleLink?.parentElement) titleLink.insertAdjacentElement("afterend", badge);
+      else row.append(badge);
+    }
+    return true;
+  }
+
+  function setImdbNote(text) {
+    let el = document.getElementById("seen-hider-imdb-status");
+    if (!text) {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "seen-hider-imdb-status";
+      el.style.cssText = [
+        "position:fixed",
+        "z-index:2147483647",
+        "right:12px",
+        "bottom:12px",
+        "max-width:280px",
+        "padding:8px 10px",
+        "border-radius:4px",
+        "background:#14181c",
+        "color:#fff",
+        "font:600 12px/1.3 Arial,Helvetica,sans-serif",
+        "box-shadow:0 4px 16px rgba(0,0,0,.35)",
+      ].join(";");
+      document.documentElement.appendChild(el);
+    }
+    if (el.textContent !== text) el.textContent = text;
+  }
+
   function applyState() {
     const entries = collectEntries();
     backfillEnglishTitles(entries);
+    let visibleRows = 0;
+    let badges = 0;
 
     for (const entry of entries) {
       const { id, row, title, year } = entry;
@@ -273,19 +391,44 @@
       if (year != null) row.setAttribute(YEAR_ATTR, String(year));
       else row.removeAttribute(YEAR_ATTR);
 
-      if (!ignoreSeen && isSeen(id, title, year)) {
+      const seenHidden = !ignoreSeen && isSeen(id, title, year);
+      const yearHidden = yearFilter != null && !yearMatchesFilter(year, yearFilter);
+      if (seenHidden || yearHidden) {
         row.classList.add(HIDDEN_CLASS);
-        continue;
+      } else {
+        row.classList.remove(HIDDEN_CLASS);
+        visibleRows += 1;
       }
-
-      if (yearFilter != null && !yearMatchesFilter(year, yearFilter)) {
-        row.classList.add(HIDDEN_CLASS);
-        continue;
-      }
-
-      row.classList.remove(HIDDEN_CLASS);
       ensureButton(entry);
+      if (ensureLbBadge(entry) && !seenHidden && !yearHidden) badges += 1;
     }
+
+    rememberImdbChart(entries);
+
+    const stored = letterboxdRanks.films?.length || 0;
+    if (!entries.length || badges > 0) setImdbNote("");
+    else if (!stored) setImdbNote("Letterboxd ranks aren’t loaded yet. Open the Top 500 list and stay on page 1.");
+    else if (!visibleRows) setImdbNote("Letterboxd ranks are loaded. These rows are hidden by the seen or year filter.");
+    else setImdbNote(`Saved ${stored} Letterboxd ranks, but none matched this chart. Use the English IMDb Top 250.`);
+  }
+
+  let lastChartSig = "";
+  let chartSave = Promise.resolve();
+  function rememberImdbChart(entries) {
+    if (!isPageEnglish()) return;
+    const films = [];
+    const seenRank = new Set();
+    entries.forEach((entry, index) => {
+      const rank = chartPosition(entry.row) || index + 1;
+      if (!entry.id || rank < 1 || rank > 250 || seenRank.has(rank)) return;
+      seenRank.add(rank);
+      films.push({ rank, title: entry.title, year: entry.year, tt: entry.id });
+    });
+    if (films.length < 100) return;
+    const sig = films.map((film) => `${film.rank}:${film.tt}:${film.year}:${film.title}`).join("|");
+    if (sig === lastChartSig) return;
+    lastChartSig = sig;
+    chartSave = chartSave.then(() => saveImdbChart(films), () => saveImdbChart(films));
   }
 
   let scheduled = false;
@@ -301,11 +444,14 @@
     if (changes[SEEN_KEY]) { seenTitles = migrateSeen(changes[SEEN_KEY].newValue); changed = true; }
     if (changes[YEAR_KEY]) { yearFilter = parseYearFilter(changes[YEAR_KEY].newValue); changed = true; }
     if (changes[IGNORE_SEEN_KEY]) { ignoreSeen = changes[IGNORE_SEEN_KEY].newValue === true; changed = true; }
+    if (changes[LB_RANKS_KEY]) { setLetterboxdRanks(normalizeRankIndex(changes[LB_RANKS_KEY].newValue)); changed = true; }
     if (changed) applyState();
   });
 
   load().then(() => {
     applyState();
+    const storedRanks = letterboxdRanks.films?.length || 0;
+    if (storedRanks < 400 && !ranksAreFresh(letterboxdRanks)) syncLetterboxdRanks().catch(() => {});
     setTimeout(applyState, 500);
     setTimeout(applyState, 1500);
     setTimeout(applyState, 3000);

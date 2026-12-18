@@ -1,4 +1,8 @@
-const { SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, loadState, saveSeen, migrateSeen, parseYearFilter } = SeenHider;
+const {
+  SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
+  loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex, syncLetterboxdRanks,
+  rankExport, parseImportedJson, replaceLetterboxdRanks,
+} = SeenHider;
 const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
@@ -15,6 +19,14 @@ const yearFromInput = document.getElementById("year-from");
 const yearToInput = document.getElementById("year-to");
 const ignoreSeenBtn = document.getElementById("ignore-seen");
 const filterHint = document.getElementById("filter-hint");
+const lbStatus = document.getElementById("lb-status");
+const lbRefresh = document.getElementById("lb-refresh");
+let seenCount = 0;
+let rankCount = 0;
+
+function syncExport() {
+  exportBtn.disabled = seenCount === 0 && rankCount === 0;
+}
 
 function recentYears() {
   const current = new Date().getFullYear();
@@ -91,6 +103,21 @@ function renderYears(selected) {
   yearToInput.value = isRange(selected) && selected.to != null ? String(selected.to) : "";
 }
 
+function lbStatusText(index) {
+  if (!index?.films?.length) {
+    return "Letterboxd ranks not loaded. Refresh, or open the Top 500 list.";
+  }
+  const when = new Date(index.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (index.complete) return `Letterboxd Top 500 loaded · ${when}`;
+  return `Letterboxd ranks: ${index.films.length} of 500 · ${when}. The list is split across pages; reopen it to load the rest.`;
+}
+
+function renderLbStatus(index) {
+  rankCount = index?.films?.length || 0;
+  lbStatus.textContent = lbStatusText(index);
+  syncExport();
+}
+
 function displayTitle(entry) {
   return entry.title || entry.titleEnglish || "Unknown";
 }
@@ -101,12 +128,12 @@ function renderSeen(seen) {
   );
 
   listEl.replaceChildren();
-  const count = entries.length;
+  seenCount = entries.length;
   const imdbCount = entries.filter(([k]) => /^tt\d+$/.test(k)).length;
-  const lbCount = count - imdbCount;
-  countEl.textContent = `${count} seen${imdbCount && lbCount ? ` (${imdbCount} IMDb, ${lbCount} LB)` : ""}`;
-  emptyEl.hidden = count > 0;
-  exportBtn.disabled = count === 0;
+  const lbCount = seenCount - imdbCount;
+  countEl.textContent = `${seenCount} seen${imdbCount && lbCount ? ` (${imdbCount} IMDb, ${lbCount} LB)` : ""}`;
+  emptyEl.hidden = seenCount > 0;
+  syncExport();
 
   for (const [id, entry] of entries) {
     const li = document.createElement("li");
@@ -176,8 +203,12 @@ const importBtn = document.getElementById("import");
 const importFile = document.getElementById("import-file");
 
 exportBtn.addEventListener("click", () => {
-  loadState().then(({ seenTitles }) => {
-    const blob = new Blob([JSON.stringify(seenTitles, null, 2)], { type: "application/json" });
+  loadState().then(({ seenTitles, letterboxdRanks }) => {
+    const payload = {
+      seen: seenTitles,
+      letterboxdRanks: rankExport(letterboxdRanks),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -196,14 +227,19 @@ importFile.addEventListener("change", () => {
   reader.onload = () => {
     try {
       const data = JSON.parse(reader.result);
-      const imported = migrateSeen(data);
-      if (Object.keys(imported).length === 0) {
+      const imported = parseImportedJson(data);
+      if (!imported.seen && !imported.ranks) {
         alert("No valid entries found in file.");
         return;
       }
-      loadState().then(({ seenTitles }) => {
-        const merged = { ...seenTitles, ...imported };
-        saveSeen(merged).then(() => renderSeen(merged));
+      if (imported.seen) {
+        loadState().then(({ seenTitles }) => {
+          const merged = { ...seenTitles, ...imported.seen };
+          return saveSeen(merged).then(() => renderSeen(merged));
+        });
+      }
+      if (imported.ranks) replaceLetterboxdRanks(imported.ranks).then((index) => {
+        if (index) renderLbStatus(index);
       });
     } catch {
       alert("Invalid JSON file.");
@@ -213,10 +249,35 @@ importFile.addEventListener("change", () => {
   importFile.value = "";
 });
 
-loadState().then(({ seenTitles, yearFilter, ignoreSeen }) => {
+document.getElementById("combined").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("combined.html") });
+});
+
+lbRefresh.addEventListener("click", () => {
+  lbRefresh.disabled = true;
+  lbStatus.textContent = "Loading Letterboxd Top 500…";
+  syncLetterboxdRanks({ force: true }).then((result) => {
+    if (result?.error === "unreachable" && !result.index?.films?.length) {
+      lbStatus.textContent = "Couldn't reach Letterboxd. Open the Top 500 list, then try again.";
+      return;
+    }
+    if (result?.error === "unreachable") {
+      lbStatus.textContent = `${lbStatusText(result.index)} Couldn't refresh just now.`;
+      return;
+    }
+    renderLbStatus(result?.index);
+  }).catch(() => {
+    lbStatus.textContent = "Couldn't reach Letterboxd. Open the Top 500 list, then try again.";
+  }).finally(() => {
+    lbRefresh.disabled = false;
+  });
+});
+
+loadState().then(({ seenTitles, yearFilter, ignoreSeen, letterboxdRanks }) => {
   renderIgnoreSeen(ignoreSeen);
   renderYears(yearFilter);
   renderSeen(seenTitles);
+  renderLbStatus(letterboxdRanks);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -224,4 +285,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[SEEN_KEY]) renderSeen(migrateSeen(changes[SEEN_KEY].newValue));
   if (changes[YEAR_KEY]) renderYears(parseYearFilter(changes[YEAR_KEY].newValue));
   if (changes[IGNORE_SEEN_KEY]) renderIgnoreSeen(changes[IGNORE_SEEN_KEY].newValue === true);
+  if (changes[LB_RANKS_KEY]) renderLbStatus(normalizeRankIndex(changes[LB_RANKS_KEY].newValue));
 });

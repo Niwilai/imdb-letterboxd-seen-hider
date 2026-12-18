@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Combined ranking</title>
+    <link rel="stylesheet" href="combined.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Combined ranking</h1>
+        <p id="summary" class="summary"></p>
+      </header>
+      <div id="filters" class="filters" hidden>
+        <div class="filter">
+          <span class="filter-label">IMDb</span>
+          <input id="imdb-from" type="number" min="1" max="250" step="1" inputmode="numeric" placeholder="1" aria-label="IMDb place from" />
+          <span class="dash">–</span>
+          <input id="imdb-to" type="number" min="1" max="250" step="1" inputmode="numeric" placeholder="250" aria-label="IMDb place to" />
+        </div>
+        <div class="filter">
+          <span class="filter-label">Letterboxd</span>
+          <input id="lb-from" type="number" min="1" max="501" step="1" inputmode="numeric" placeholder="1" aria-label="Letterboxd place from" />
+          <span class="dash">–</span>
+          <input id="lb-to" type="number" min="1" max="501" step="1" inputmode="numeric" placeholder="501" aria-label="Letterboxd place to" />
+        </div>
+        <button type="button" id="clear-filters">Clear</button>
+      </div>
+      <p id="empty" class="empty" hidden></p>
+      <table id="table">
+        <thead>
+          <tr>
+            <th class="num">Place</th>
+            <th>Film</th>
+            <th class="num">IMDb</th>
+            <th class="num">Letterboxd</th>
+            <th class="num">Median</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </main>
+    <script src="shared.js"></script>
+    <script src="combined.js"></script>
+  </body>
+</html>

@@ -1,12 +1,16 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.0.0",
-  "description": "Hide seen films on IMDb Top 250 and Letterboxd Top 500 with bidirectional cross-matching.",
-  "permissions": ["storage"],
+  "version": "2.1.10",
+  "description": "Hide seen films on the IMDb Top 250 and Letterboxd Top 500, and rank films by the median of both lists.",
+  "permissions": ["storage", "scripting", "downloads"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
     "https://www.imdb.com/*",
-    "https://letterboxd.com/*"
+    "https://letterboxd.com/*",
+    "https://www.letterboxd.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -34,7 +38,8 @@
     },
     {
       "matches": [
-        "https://letterboxd.com/official/list/*"
+        "https://letterboxd.com/official/list/*",
+        "https://www.letterboxd.com/official/list/*"
       ],
       "js": ["shared.js", "content-letterboxd.js"],
       "css": ["content.css"],

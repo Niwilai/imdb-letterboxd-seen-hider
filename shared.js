@@ -5,14 +5,32 @@
 //     "tt0050083": { title: "Die zwölf Geschworenen", titleEnglish: "12 Angry Men", year: 1957, source: "imdb" },
 //     "12-angry-men": { title: "12 Angry Men", year: 1957, source: "letterboxd" }
 //   }
+//   letterboxdRanks = {
+//     updatedAt: 1710000000000,
+//     complete: true,
+//     films: [{ rank: 4, title: "12 Angry Men", year: 1957, slug: "12-angry-men" }]
+//   }
+//   imdbChart = {
+//     updatedAt: 1710000000000,
+//     films: [{ rank: 1, title: "The Shawshank Redemption", year: 1994, tt: "tt0111161" }]
+//   }
 //
 // IMDb entries are keyed by tt id; Letterboxd entries by slug.
 // Cross-matching uses titleEnglish (IMDb) or title (Letterboxd) + year.
+// letterboxdRanks is the official Top 500 in list order, matched the same way.
 
 var SeenHider = (() => {
   const SEEN_KEY = "seenTitles";
   const YEAR_KEY = "yearFilter";
   const IGNORE_SEEN_KEY = "ignoreSeen";
+  const LB_RANKS_KEY = "letterboxdRanks";
+  const IMDB_CHART_KEY = "imdbChart";
+  const LB_LIST_SLUG = "letterboxds-top-500-films";
+  const LB_PAGE_SIZE = 100;
+  const LB_LIST_LENGTH = 500;
+  const LB_OUTSIDE_RANK = LB_LIST_LENGTH + 1;
+  const LB_MAX_PAGES = 12;
+  const LB_STALE_MS = 12 * 60 * 60 * 1000;
 
   function normalizeTitle(title) {
     if (!title) return "";
@@ -21,7 +39,7 @@ var SeenHider = (() => {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[''`]/g, "")
-      .replace(/[^\w\s]/g, " ")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
       .replace(/\s+/g, " ")
       .trim()
       .replace(/^(the|a|an)\s+/, "");
@@ -62,10 +80,11 @@ var SeenHider = (() => {
   }
 
   function loadState() {
-    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY]).then((data) => ({
+    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY]).then((data) => ({
       seenTitles: migrateSeen(data[SEEN_KEY]),
       yearFilter: parseYearFilter(data[YEAR_KEY]),
       ignoreSeen: data[IGNORE_SEEN_KEY] === true,
+      letterboxdRanks: normalizeRankIndex(data[LB_RANKS_KEY]),
     }));
   }
 
@@ -111,10 +130,853 @@ var SeenHider = (() => {
     return null;
   }
 
+  function emptyRankIndex() {
+    return { updatedAt: 0, complete: false, films: [] };
+  }
+
+  function isCompleteRankSet(films) {
+    if (!films || films.length !== LB_LIST_LENGTH) return false;
+    const ranks = new Set();
+    for (const film of films) {
+      if (film.rank < 1 || film.rank > LB_LIST_LENGTH || ranks.has(film.rank)) return false;
+      ranks.add(film.rank);
+    }
+    return ranks.size === LB_LIST_LENGTH;
+  }
+
+  function normalizeRankIndex(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.films)) return emptyRankIndex();
+    const films = [];
+    const seen = new Set();
+    for (const film of raw.films) {
+      if (!film || typeof film.title !== "string" || !film.title) continue;
+      const rank = Number(film.rank);
+      if (!Number.isFinite(rank) || rank < 1) continue;
+      const slug = typeof film.slug === "string" && film.slug ? film.slug : null;
+      const key = slug || `rank:${rank}:${film.title}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const tt = typeof film.tt === "string" && /^tt\d+$/.test(film.tt) ? film.tt : null;
+      const originalTitle = typeof film.originalTitle === "string" ? film.originalTitle.trim() : "";
+      films.push({
+        rank,
+        title: film.title,
+        year: typeof film.year === "number" ? film.year : null,
+        slug,
+        tt,
+        originalTitle: originalTitle && originalTitle !== film.title ? originalTitle : null,
+        ttMiss: film.ttMiss === true && !tt,
+      });
+    }
+    films.sort((a, b) => a.rank - b.rank);
+    return {
+      updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0,
+      complete: raw.complete === true && isCompleteRankSet(films),
+      films,
+    };
+  }
+
+  function ranksAreFresh(index) {
+    return !!index && index.complete === true && Date.now() - index.updatedAt < LB_STALE_MS;
+  }
+
+  function parseTitleYear(raw) {
+    const text = String(raw || "").replace(/\s+/g, " ").trim();
+    const match = text.match(/^(.+?)\s*\((\d{4})\)\s*$/);
+    if (match) return { title: match[1].trim(), year: Number(match[2]) };
+    return { title: text, year: null };
+  }
+
+  function slugFromHref(href) {
+    const match = String(href || "").match(/\/film\/([^/?#]+)/);
+    return match ? match[1] : null;
+  }
+
+  function isDefaultTop500Path(pathname) {
+    if (!pathname || !pathname.includes("/letterboxds-top-500-films")) return false;
+    return !/\/by\//.test(pathname);
+  }
+
+  function pageNumberFromPath(pathname) {
+    const match = String(pathname || "").match(/\/page\/(\d+)\/?$/);
+    const page = match ? Number(match[1]) : 1;
+    return Number.isFinite(page) && page > 0 ? page : 1;
+  }
+
+  function top500PageUrl(page, detail) {
+    const base = `https://letterboxd.com/official/list/${LB_LIST_SLUG}`;
+    const view = detail ? "/detail" : "";
+    return page > 1 ? `${base}${view}/page/${page}/` : `${base}${view}/`;
+  }
+
+  function isBlockedListHtml(html) {
+    const text = String(html || "");
+    if (/data-item-(?:slug|name)|data-film-slug|list-detailed-entry|posteritem/.test(text)) return false;
+    return /Just a moment|challenge-platform|cf-browser-verification/i.test(text);
+  }
+
+  function explicitRank(item) {
+    const sources = [
+      item.getAttribute?.("data-rank"),
+      item.getAttribute?.("data-list-position"),
+    ];
+    const labeled = item.querySelector?.(
+      ".list-number, .listitem-number, [class*='list-number'], [class*='listitem-number']"
+    );
+    if (labeled) sources.push(labeled.textContent);
+    for (const source of sources) {
+      const rank = Number.parseInt(String(source || "").trim(), 10);
+      if (Number.isFinite(rank) && rank >= 1 && rank <= LB_LIST_LENGTH) return rank;
+    }
+    return null;
+  }
+
+  function filmFromListItem(item) {
+    const marker = "[data-item-name], [data-item-slug], [data-film-slug], [data-film-name]";
+    const el = item.matches?.(marker)
+      ? item
+      : (item.querySelector?.(marker) || item);
+    const name =
+      el.getAttribute?.("data-item-name") ||
+      el.getAttribute?.("data-item-full-display-name") ||
+      el.getAttribute?.("data-film-name") ||
+      "";
+    let { title, year } = parseTitleYear(name);
+    const slug =
+      el.getAttribute?.("data-item-slug") ||
+      el.getAttribute?.("data-film-slug") ||
+      slugFromHref(el.getAttribute?.("data-item-link") || el.getAttribute?.("data-target-link") || "") ||
+      slugFromHref(el.getAttribute?.("href") || "") ||
+      slugFromHref(item.querySelector?.('a[href*="/film/"]')?.getAttribute("href") || "");
+
+    if (!title) {
+      const heading = item.matches?.("h1, h2, h3, .headline-2")
+        ? item
+        : item.querySelector?.("h1, h2, h3, .headline-2")
+          || (item.matches?.("a") ? item : item.querySelector?.("a[href*='/film/']"));
+      const raw = (heading?.textContent || "").replace(/^\d+\s*[.)]\s*/, "").trim();
+      if (raw) {
+        const parsed = parseTitleYear(raw);
+        title = parsed.title;
+        if (parsed.year != null) year = parsed.year;
+      }
+    }
+    if (!title) {
+      const alt = item.querySelector?.("img[alt]")?.getAttribute("alt") || "";
+      if (alt) {
+        const parsed = parseTitleYear(alt);
+        title = parsed.title;
+        if (year == null) year = parsed.year;
+      }
+    }
+    if (year == null) {
+      const attr = el.getAttribute?.("data-film-release-year") || el.getAttribute?.("data-release-year");
+      const parsedYear = Number(attr);
+      if (attr && Number.isFinite(parsedYear)) year = parsedYear;
+    }
+    if (!title || !slug) return null;
+    return { title, year, slug };
+  }
+
+  function isListChrome(el) {
+    return !!el.closest?.("nav, footer, header, .pagination, .paginate-pages");
+  }
+
+  function posterItems(doc) {
+    const scoped = doc.querySelector("ul.poster-list, .poster-list");
+    if (scoped) {
+      const direct = [...scoped.querySelectorAll(":scope > li")].filter((li) => {
+        if (isListChrome(li)) return false;
+        return li.matches("li.posteritem, li.numbered-list-item, li.listitem") ||
+          !!li.querySelector("[data-item-slug], [data-film-slug], [data-item-name]");
+      });
+      if (direct.length) return direct;
+    }
+
+    const items = [...doc.querySelectorAll("li.posteritem, li.numbered-list-item, li.listitem, .listitem")]
+      .filter((el) => !isListChrome(el));
+    const groups = new Map();
+    for (const item of items) {
+      const parent = item.parentElement || doc.body;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(item);
+    }
+    let best = [];
+    for (const group of groups.values()) {
+      if (group.length > best.length) best = group;
+    }
+    return best;
+  }
+
+  function attributeRows(doc) {
+    const rows = [];
+    const seen = new Set();
+    for (const el of doc.querySelectorAll("[data-item-slug], [data-film-slug], [data-item-name]")) {
+      const row = el.closest("li, article, tr, .listitem") || el;
+      if (isListChrome(row) || seen.has(row)) continue;
+      seen.add(row);
+      rows.push(row);
+    }
+    const groups = new Map();
+    for (const row of rows) {
+      const parent = row.parentElement || doc.body;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(row);
+    }
+    let best = [];
+    for (const group of groups.values()) {
+      if (group.length > best.length) best = group;
+    }
+    return best;
+  }
+
+  function listEntryNodes(doc) {
+    const detailed = [...doc.querySelectorAll("article.list-detailed-entry")].filter((el) => !isListChrome(el));
+    if (detailed.length >= 10) return detailed;
+    const posters = posterItems(doc);
+    if (posters.length >= 10) return posters;
+    const attrs = attributeRows(doc);
+    if (attrs.length) return attrs;
+    if (detailed.length) return detailed;
+    return posters;
+  }
+
+  function parseLetterboxdListDocument(doc, pageNumber, pageSize) {
+    const page = pageNumber > 0 ? pageNumber : 1;
+    const size = pageSize > 0 ? pageSize : LB_PAGE_SIZE;
+    const offset = (page - 1) * size;
+    const items = listEntryNodes(doc);
+    const firstExplicit = items.map(explicitRank).find((rank) => rank != null) ?? null;
+    const useExplicit = firstExplicit != null && (
+      page === 1 ? firstExplicit === 1 : firstExplicit === offset + 1 || firstExplicit > size
+    );
+
+    const films = [];
+    const seen = new Set();
+    for (const item of items) {
+      if (films.length >= size) break;
+      const film = filmFromListItem(item);
+      if (!film || seen.has(film.slug)) continue;
+      seen.add(film.slug);
+      const fromMarkup = explicitRank(item);
+      const rank = useExplicit && fromMarkup ? fromMarkup : offset + films.length + 1;
+      films.push({ rank, title: film.title, year: film.year, slug: film.slug });
+    }
+    return films;
+  }
+
+  function filmsFromTop500Document(doc, pathname) {
+    if (!isDefaultTop500Path(pathname)) return [];
+    return parseLetterboxdListDocument(doc, pageNumberFromPath(pathname), LB_PAGE_SIZE);
+  }
+
+  function top500PagesFromDocument(doc, pageHref) {
+    const current = new URL(pageHref, "https://letterboxd.com");
+    const wantDetail = current.pathname.includes("/detail");
+    const found = new Map();
+
+    function consider(href) {
+      let url;
+      try { url = new URL(href, current.origin); } catch { return; }
+      if (url.origin !== "https://letterboxd.com" && url.origin !== current.origin) return;
+      if (!isDefaultTop500Path(url.pathname)) return;
+      if (url.pathname.includes("/detail") !== wantDetail) return;
+      const page = pageNumberFromPath(url.pathname);
+      if (page > LB_MAX_PAGES) return;
+      const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
+      if (!found.has(page)) found.set(page, `${url.origin}${path}`);
+    }
+
+    if (isDefaultTop500Path(current.pathname)) consider(current.pathname);
+    if (doc?.querySelectorAll) {
+      for (const anchor of doc.querySelectorAll("a[href]")) consider(anchor.getAttribute("href"));
+    }
+
+    const highest = found.size ? Math.max(...found.keys()) : 1;
+    const last = Math.min(LB_MAX_PAGES, Math.max(highest, 5));
+    for (let page = 1; page <= last; page++) {
+      if (!found.has(page)) found.set(page, top500PageUrl(page, wantDetail));
+    }
+    return [...found.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([page, url]) => ({ page, url }));
+  }
+
+  function inferRankPageSize(count) {
+    if (count >= 90 && count <= 120) return LB_PAGE_SIZE;
+    if (count >= 20) return count;
+    return LB_PAGE_SIZE;
+  }
+
+  function mergeRankFilms(base, incoming) {
+    const bySlug = new Map();
+    for (const film of base || []) {
+      if (film?.slug) bySlug.set(film.slug, film);
+    }
+    for (const film of incoming || []) {
+      if (film?.slug) bySlug.set(film.slug, film);
+    }
+    return [...bySlug.values()].sort((a, b) => a.rank - b.rank);
+  }
+
+  function sameRankFilms(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].slug !== b[i].slug || a[i].rank !== b[i].rank || a[i].year !== b[i].year || a[i].title !== b[i].title || a[i].tt !== b[i].tt || a[i].originalTitle !== b[i].originalTitle || a[i].ttMiss !== b[i].ttMiss) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function titleNorms(title) {
+    const raw = String(title || "").replace(/\s+/g, " ").trim()
+      .replace(/\s*Seen\s*✓?\s*$/i, "")
+      .trim();
+    const withoutRank = raw.replace(/^\d+\.\s*/, "").replace(/^#\d+\s*/, "").trim();
+    const withoutYear = withoutRank.replace(/\s*\(\d{4}\)\s*$/, "").replace(/\s+\d{4}$/, "").trim();
+    const norms = [];
+    for (const value of [withoutYear, withoutRank, raw]) {
+      const norm = normalizeTitle(value);
+      if (norm && !norms.includes(norm)) norms.push(norm);
+    }
+    return norms;
+  }
+
+  function indexLetterboxdRanks(films) {
+    const byKey = new Map();
+    const byTitle = new Map();
+    const byTt = new Map();
+    for (const film of films || []) {
+      for (const title of [film.title, film.originalTitle]) {
+        for (const norm of titleNorms(title)) {
+          if (film.year != null) byKey.set(`${norm}|${film.year}`, film.rank);
+          if (!byTitle.has(norm)) byTitle.set(norm, []);
+          const list = byTitle.get(norm);
+          if (!list.includes(film)) list.push(film);
+        }
+      }
+      if (film.tt) {
+        const prev = byTt.get(film.tt);
+        if (prev == null || film.rank < prev) byTt.set(film.tt, film.rank);
+      }
+    }
+    return { byKey, byTitle, byTt };
+  }
+
+  function letterboxdRankForId(index, tt) {
+    if (!index?.byTt || typeof tt !== "string") return null;
+    const rank = index.byTt.get(tt);
+    return Number.isFinite(rank) ? rank : null;
+  }
+
+  function imdbLinksFromFilmHtml(html) {
+    const text = String(html || "");
+    if (!text) return null;
+    if (/Just a moment|challenge-platform|cf-browser-verification/i.test(text) && !/imdb\.com\/title\/tt\d+/i.test(text)) {
+      return null;
+    }
+    const tt = text.match(/imdb\.com\/title\/(tt\d+)/i)?.[1] || null;
+    const originalMatch = text.match(/"originalName":"((?:\\.|[^"\\])*)"/);
+    let originalTitle = "";
+    if (originalMatch) {
+      try { originalTitle = JSON.parse(`"${originalMatch[1]}"`); } catch { originalTitle = originalMatch[1]; }
+    }
+    originalTitle = String(originalTitle || "").replace(/\s+/g, " ").trim();
+    return { tt, originalTitle: originalTitle || null };
+  }
+
+  function letterboxdRankFor(index, title, year) {
+    if (!index) return null;
+    const norms = titleNorms(title);
+    if (!norms.length) return null;
+    if (year != null) {
+      for (const norm of norms) {
+        const key = `${norm}|${year}`;
+        if (index.byKey.has(key)) return index.byKey.get(key);
+      }
+    }
+    const hits = [];
+    for (const norm of norms) {
+      for (const film of index.byTitle.get(norm) || []) {
+        if (!hits.includes(film)) hits.push(film);
+      }
+    }
+    if (!hits.length) return null;
+    if (hits.length === 1) return hits[0].rank;
+    if (year != null) {
+      const exact = hits.find((film) => film.year === year);
+      if (exact) return exact.rank;
+    }
+    return null;
+  }
+
+  function loadLetterboxdRanks() {
+    return chrome.storage.local.get(LB_RANKS_KEY).then((data) => normalizeRankIndex(data[LB_RANKS_KEY]));
+  }
+
+  function normalizeImdbChart(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.films)) return { updatedAt: 0, films: [] };
+    const films = [];
+    const seenTt = new Set();
+    const seenRank = new Set();
+    for (const film of raw.films) {
+      if (!film || typeof film.title !== "string" || !film.title) continue;
+      const rank = Number(film.rank);
+      const tt = typeof film.tt === "string" && /^tt\d+$/.test(film.tt) ? film.tt : "";
+      if (!Number.isFinite(rank) || rank < 1 || rank > 250) continue;
+      if ((tt && seenTt.has(tt)) || seenRank.has(rank)) continue;
+      if (tt) seenTt.add(tt);
+      seenRank.add(rank);
+      films.push({
+        rank,
+        title: film.title,
+        year: typeof film.year === "number" ? film.year : null,
+        tt,
+      });
+    }
+    films.sort((a, b) => a.rank - b.rank);
+    return { updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0, films };
+  }
+
+  function loadImdbChart() {
+    return chrome.storage.local.get(IMDB_CHART_KEY).then((data) => normalizeImdbChart(data[IMDB_CHART_KEY]));
+  }
+
+  function saveImdbChart(films) {
+    const chart = normalizeImdbChart({ updatedAt: Date.now(), films });
+    if (!chart.films.length) return Promise.resolve(null);
+    return chrome.storage.local.get(IMDB_CHART_KEY).then((data) => {
+      const prev = normalizeImdbChart(data[IMDB_CHART_KEY]);
+      if (chart.films.length < prev.films.length && chart.films.length < 250) return prev;
+      const same = prev.films.length === chart.films.length && prev.films.every((film, i) =>
+        film.tt === chart.films[i].tt &&
+        film.rank === chart.films[i].rank &&
+        film.title === chart.films[i].title &&
+        film.year === chart.films[i].year
+      );
+      if (same) return prev;
+      return chrome.storage.local.set({ [IMDB_CHART_KEY]: chart }).then(() => chart);
+    });
+  }
+
+  function combinedByMedian(imdbFilms, rankIndex) {
+    const index = rankIndex && rankIndex.byTt ? rankIndex : indexLetterboxdRanks(rankIndex?.films || rankIndex || []);
+    const rows = [];
+    for (const film of normalizeImdbChart({ films: imdbFilms }).films) {
+      let lbRank = letterboxdRankForId(index, film.tt);
+      if (lbRank == null) lbRank = letterboxdRankFor(index, film.title, film.year);
+      const onList = lbRank != null;
+      const lbPlace = onList ? lbRank : LB_OUTSIDE_RANK;
+      rows.push({
+        tt: film.tt,
+        title: film.title,
+        year: film.year,
+        imdbRank: film.rank,
+        lbRank: onList ? lbRank : null,
+        median: (film.rank + lbPlace) / 2,
+      });
+    }
+    rows.sort((a, b) => {
+      const worseA = Math.max(a.imdbRank, a.lbRank == null ? LB_OUTSIDE_RANK : a.lbRank);
+      const worseB = Math.max(b.imdbRank, b.lbRank == null ? LB_OUTSIDE_RANK : b.lbRank);
+      return a.median - b.median || worseA - worseB || a.imdbRank - b.imdbRank || a.title.localeCompare(b.title);
+    });
+    return rows.map((row, i) => ({ place: i + 1, ...row }));
+  }
+
+  function rankBound(value) {
+    if (value == null || value === "") return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function filterCombinedRows(rows, bounds) {
+    const filter = bounds || {};
+    let imdbFrom = rankBound(filter.imdbFrom);
+    let imdbTo = rankBound(filter.imdbTo);
+    let lbFrom = rankBound(filter.lbFrom);
+    let lbTo = rankBound(filter.lbTo);
+    if (imdbFrom != null && imdbTo != null && imdbFrom > imdbTo) {
+      const swap = imdbFrom;
+      imdbFrom = imdbTo;
+      imdbTo = swap;
+    }
+    if (lbFrom != null && lbTo != null && lbFrom > lbTo) {
+      const swap = lbFrom;
+      lbFrom = lbTo;
+      lbTo = swap;
+    }
+    return (rows || []).filter((row) => {
+      const lbPlace = row.lbRank == null ? LB_OUTSIDE_RANK : row.lbRank;
+      if (imdbFrom != null && row.imdbRank < imdbFrom) return false;
+      if (imdbTo != null && row.imdbRank > imdbTo) return false;
+      if (lbFrom != null && lbPlace < lbFrom) return false;
+      if (lbTo != null && lbPlace > lbTo) return false;
+      return true;
+    });
+  }
+
+  function rankExport(index) {
+    const normalized = normalizeRankIndex(index);
+    return {
+      updatedAt: normalized.updatedAt,
+      films: normalized.films.map((film) => {
+        const row = {
+          rank: film.rank,
+          title: film.title,
+          year: film.year,
+          slug: film.slug,
+        };
+        if (film.tt) row.tt = film.tt;
+        if (film.originalTitle) row.originalTitle = film.originalTitle;
+        return row;
+      }),
+    };
+  }
+
+  function parseImportedJson(data) {
+    const result = { seen: null, ranks: null };
+    if (!data || typeof data !== "object" || Array.isArray(data)) return result;
+    const rankRaw = Array.isArray(data.films)
+      ? data
+      : (data.letterboxdRanks && Array.isArray(data.letterboxdRanks.films) ? data.letterboxdRanks : null);
+    if (rankRaw) {
+      const ranks = normalizeRankIndex(rankRaw);
+      if (ranks.films.length) result.ranks = ranks;
+    }
+    if (data.seen && typeof data.seen === "object" && !Array.isArray(data.seen)) {
+      const seen = migrateSeen(data.seen);
+      if (Object.keys(seen).length) result.seen = seen;
+    } else if (!result.ranks) {
+      const seen = migrateSeen(data);
+      if (Object.keys(seen).length) result.seen = seen;
+    }
+    return result;
+  }
+
+  function replaceLetterboxdRanks(raw) {
+    const index = normalizeRankIndex(raw);
+    if (!index.films.length) return Promise.resolve(null);
+    return saveLetterboxdRanks({
+      updatedAt: typeof raw?.updatedAt === "number" ? raw.updatedAt : Date.now(),
+      films: index.films,
+    });
+  }
+
+  function saveLetterboxdRanks(index) {
+    const normalized = normalizeRankIndex({
+      updatedAt: index.updatedAt,
+      complete: isCompleteRankSet(index.films),
+      films: index.films,
+    });
+    normalized.complete = isCompleteRankSet(normalized.films);
+    return chrome.storage.local.set({ [LB_RANKS_KEY]: normalized }).then(() => normalized);
+  }
+
+  let rankWrite = Promise.resolve();
+  function enqueueRankWrite(task) {
+    const run = rankWrite.then(() => task(), () => task());
+    rankWrite = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  function commitLetterboxdRanks(films, replace) {
+    return enqueueRankWrite(() => loadLetterboxdRanks().then((prev) => {
+      const next = replace ? mergeRankFilms([], films) : mergeRankFilms(prev.films, films);
+      if (!replace && next.length < prev.films.length) return prev;
+      if (sameRankFilms(prev.films, next)) return prev;
+      return saveLetterboxdRanks({ updatedAt: Date.now(), films: next });
+    }));
+  }
+
+  function upsertLetterboxdRanks(pageFilms) {
+    if (!pageFilms?.length) return loadLetterboxdRanks();
+    return enqueueRankWrite(() => loadLetterboxdRanks().then((prev) => {
+      const films = mergeRankFilms(prev.films, pageFilms);
+      if (sameRankFilms(prev.films, films)) return prev;
+      return saveLetterboxdRanks({ updatedAt: Date.now(), films });
+    }));
+  }
+
+  function fetchListHtml(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    return fetch(url, {
+      credentials: "include",
+      redirect: "follow",
+      cache: "no-cache",
+      signal: controller.signal,
+    }).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.text();
+    }).then((html) => {
+      if (isBlockedListHtml(html)) throw new Error("blocked");
+      return html;
+    }).finally(() => clearTimeout(timer));
+  }
+
+  function collectLetterboxdTop500(fetchText) {
+    const get = fetchText || fetchListHtml;
+
+    function collect(detail) {
+      const films = [];
+      const seen = new Set();
+      let pageSize = LB_PAGE_SIZE;
+      let gotPage = false;
+
+      function step(page) {
+        if (page > LB_MAX_PAGES) {
+          return Promise.resolve({ films, reachedEnd: true, gotPage });
+        }
+        return Promise.resolve()
+          .then(() => get(top500PageUrl(page, detail)))
+          .then((html) => {
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const pageFilms = parseLetterboxdListDocument(doc, page, page === 1 ? LB_PAGE_SIZE : pageSize);
+            if (!pageFilms.length) {
+              return { films, reachedEnd: gotPage, gotPage };
+            }
+            if (page === 1 && pageFilms.length >= 20 && pageFilms.length < LB_PAGE_SIZE) {
+              pageSize = pageFilms.length;
+            }
+            for (const film of pageFilms) {
+              if (seen.has(film.slug)) continue;
+              seen.add(film.slug);
+              films.push(film);
+            }
+            gotPage = true;
+            if (films.length >= LB_LIST_LENGTH || pageFilms.length < pageSize) {
+              return { films, reachedEnd: true, gotPage };
+            }
+            return step(page + 1);
+          })
+          .catch(() => (page >= LB_MAX_PAGES ? { films, reachedEnd: false, gotPage } : step(page + 1)));
+      }
+
+      return step(1);
+    }
+
+    return collect(true).then((detailResult) => {
+      if (detailResult.films.length >= LB_LIST_LENGTH) return detailResult;
+      return collect(false).then((posterResult) => (
+        posterResult.films.length > detailResult.films.length ? posterResult : detailResult
+      ));
+    });
+  }
+
+  let rankSync = null;
+
+  function syncLetterboxdRanks(options) {
+    const opts = options || {};
+    if (rankSync && !opts.force) return rankSync;
+
+    const run = (rankSync || Promise.resolve()).then(() => {
+      const attempts = [];
+      if (opts.fetchText) attempts.push(opts.fetchText);
+      attempts.push(fetchListHtml);
+      let best = { films: [], reachedEnd: false, gotPage: false };
+
+      function tryNext(index) {
+        if (index >= attempts.length || best.films.length >= LB_LIST_LENGTH) return Promise.resolve(best);
+        return collectLetterboxdTop500(attempts[index]).then((result) => {
+          if (result.films.length > best.films.length) best = result;
+          if (result.films.length >= LB_LIST_LENGTH) return best;
+          return tryNext(index + 1);
+        }).catch(() => tryNext(index + 1));
+      }
+
+      return tryNext(0).then((collected) => enqueueRankWrite(() => loadLetterboxdRanks().then((prev) => {
+        if (!collected.films.length) {
+          return { ok: false, index: prev, error: "unreachable" };
+        }
+        const films = collected.films.length >= LB_LIST_LENGTH
+          ? mergeRankFilms([], collected.films).filter((film) => film.rank >= 1 && film.rank <= LB_LIST_LENGTH)
+          : mergeRankFilms(prev.films, collected.films);
+        if (sameRankFilms(prev.films, films)) {
+          return { ok: true, index: prev, error: prev.complete ? null : "partial" };
+        }
+        return saveLetterboxdRanks({ updatedAt: Date.now(), films }).then((index) => ({
+          ok: true,
+          index,
+          error: index.complete ? null : "partial",
+        }));
+      })));
+    });
+
+    rankSync = run.finally(() => {
+      if (rankSync === run) rankSync = null;
+    });
+    return rankSync;
+  }
+
+  function shadowRootOf(el) {
+    if (!el) return null;
+    if (el.shadowRoot) return el.shadowRoot;
+    try {
+      return globalThis.chrome?.dom?.openOrClosedShadowRoot?.(el) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function forEachInTree(root, selector, visit, seen) {
+    if (!root?.querySelectorAll || seen.has(root)) return;
+    seen.add(root);
+    root.querySelectorAll(selector).forEach(visit);
+    root.querySelectorAll("template").forEach((tpl) => {
+      if (tpl.content) forEachInTree(tpl.content, selector, visit, seen);
+    });
+  }
+
+  function forEachInShadow(root, selector, visit, seen) {
+    if (!root?.querySelectorAll || seen.has(root)) return;
+    seen.add(root);
+    root.querySelectorAll("*").forEach((el) => {
+      const shadow = shadowRootOf(el);
+      if (!shadow || seen.has(shadow)) return;
+      forEachInTree(shadow, selector, visit, seen);
+      forEachInShadow(shadow, selector, visit, seen);
+    });
+  }
+
+  function rowForFilmNode(el) {
+    const row = el.closest?.("li, article, tr, .listitem") || el;
+    if (row === el) return el;
+    const marks = row.querySelectorAll?.("[data-item-slug], [data-film-slug]");
+    if (marks && marks.length > 1) return el;
+    return row;
+  }
+
+  function orderFilmEntries(entries) {
+    const copy = entries.slice();
+    copy.sort((a, b) => {
+      if (!a.row?.compareDocumentPosition || !b.row) return 0;
+      const pos = a.row.compareDocumentPosition(b.row);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    return copy;
+  }
+
+  function largestFilmGroup(entries) {
+    if (entries.length < 10) return entries;
+    const groups = new Map();
+    for (const entry of entries) {
+      const parent = entry.row.parentElement || entry.row;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(entry);
+    }
+    let best = [];
+    for (const group of groups.values()) {
+      if (group.length > best.length) best = group;
+    }
+    return best.length >= 10 ? best : entries;
+  }
+
+  const FILM_NODE_SELECTOR = "[data-item-slug], [data-film-slug], [data-item-name], a[href*='/film/']";
+
+  function collectFilmEntries(root, pierceShadow) {
+    const bySlug = new Map();
+    function visit(el) {
+      if (el.closest?.("#seen-hider-lb-status")) return;
+      const row = rowForFilmNode(el);
+      const film = filmFromListItem(row);
+      if (!film || bySlug.has(film.slug)) return;
+      bySlug.set(film.slug, { ...film, row, chrome: isListChrome(row) });
+    }
+    forEachInTree(root, FILM_NODE_SELECTOR, visit, new Set());
+    if (pierceShadow && bySlug.size < 20) forEachInShadow(root, FILM_NODE_SELECTOR, visit, new Set());
+    const entries = [...bySlug.values()];
+    const visible = entries.filter((entry) => !entry.chrome);
+    return largestFilmGroup(visible.length >= 10 ? visible : entries);
+  }
+
+  function filmEntriesInDocument(doc) {
+    const root = doc?.querySelectorAll ? doc : null;
+    if (!root) return [];
+    const main = root.querySelector("section.col-main") || root.querySelector("[role='main']") || root.querySelector("main");
+    if (main) {
+      const scoped = orderFilmEntries(collectFilmEntries(main, true));
+      if (scoped.length >= 10) return scoped;
+    }
+    return orderFilmEntries(collectFilmEntries(root, true));
+  }
+
+  function revealTemplateFilms(doc) {
+    if (!doc?.querySelectorAll || doc === document) return doc;
+    for (const tpl of [...doc.querySelectorAll("template")]) {
+      if (!tpl.content?.childNodes?.length) continue;
+      const wrap = doc.createElement("div");
+      wrap.appendChild(tpl.content.cloneNode(true));
+      (doc.body || doc.documentElement).appendChild(wrap);
+    }
+    return doc;
+  }
+
+  function decodeListText(text) {
+    return String(text || "")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, "\"")
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function filmsInMarkupChunk(chunk) {
+    const films = [];
+    const seen = new Set();
+    const tagRe = /<[^>\s/][^>]*\bdata-item-slug="([^"]+)"[^>]*>/gi;
+    let match;
+    while ((match = tagRe.exec(chunk))) {
+      const tag = match[0];
+      const slug = match[1];
+      if (!slug || seen.has(slug)) continue;
+      const name =
+        /data-item-name="([^"]*)"/.exec(tag)?.[1] ||
+        /data-item-full-display-name="([^"]*)"/.exec(tag)?.[1] ||
+        "";
+      const parsed = parseTitleYear(decodeListText(name));
+      if (!parsed.title) continue;
+      seen.add(slug);
+      films.push({ slug, title: parsed.title, year: parsed.year });
+    }
+    return films;
+  }
+
+  function filmsFromListHtml(html, pageNumber, pageSize) {
+    const page = pageNumber > 0 ? pageNumber : 1;
+    const size = pageSize > 0 ? pageSize : LB_PAGE_SIZE;
+    const source = String(html || "");
+    const sections = [];
+    const listRe = /<ul\b[^>]*class="[^"]*\bposter-list\b[^"]*"[^>]*>([\s\S]*?)<\/ul>/gi;
+    let section;
+    while ((section = listRe.exec(source))) sections.push(section[1]);
+    const chunks = sections.length ? sections : [source];
+    let best = [];
+    for (const chunk of chunks) {
+      const films = filmsInMarkupChunk(chunk);
+      if (films.length > best.length) best = films;
+    }
+    const offset = (page - 1) * size;
+    return best.slice(0, size).map((film, index) => ({
+      rank: offset + index + 1,
+      title: film.title,
+      year: film.year,
+      slug: film.slug,
+    }));
+  }
+
   return {
     SEEN_KEY,
     YEAR_KEY,
     IGNORE_SEEN_KEY,
+    LB_RANKS_KEY,
+    IMDB_CHART_KEY,
+    LB_OUTSIDE_RANK,
     normalizeTitle,
     migrateSeen,
     loadState,
@@ -124,5 +986,33 @@ var SeenHider = (() => {
     findSeenKey,
     parseYearFilter,
     yearMatchesFilter,
+    normalizeRankIndex,
+    ranksAreFresh,
+    isDefaultTop500Path,
+    filmsFromTop500Document,
+    pageNumberFromPath,
+    top500PagesFromDocument,
+    inferRankPageSize,
+    parseLetterboxdListDocument,
+    filmEntriesInDocument,
+    revealTemplateFilms,
+    filmsFromListHtml,
+    isBlockedListHtml,
+    commitLetterboxdRanks,
+    rankExport,
+    parseImportedJson,
+    replaceLetterboxdRanks,
+    indexLetterboxdRanks,
+    letterboxdRankFor,
+    letterboxdRankForId,
+    imdbLinksFromFilmHtml,
+    loadLetterboxdRanks,
+    normalizeImdbChart,
+    loadImdbChart,
+    saveImdbChart,
+    combinedByMedian,
+    filterCombinedRows,
+    upsertLetterboxdRanks,
+    syncLetterboxdRanks,
   };
 })();

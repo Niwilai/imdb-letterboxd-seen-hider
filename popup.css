@@ -94,6 +94,53 @@ body {
   border-top: 1px solid var(--border);
 }
 
+.lb-status {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.combined-open {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--accent);
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.combined-open:hover {
+  filter: brightness(1.05);
+}
+
+.lb-refresh {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lb-refresh:hover:not(:disabled) {
+  border-color: #00e054;
+  color: #00e054;
+}
+
+.lb-refresh:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .clear {
   width: 100%;
   padding: 7px 10px;
