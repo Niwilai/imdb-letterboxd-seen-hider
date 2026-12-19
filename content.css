@@ -46,6 +46,28 @@
   border-block-end: 0 !important;
 }
 
+.imdb-seen-hider-imdb {
+  display: inline-flex !important;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 3px;
+  background: #f5c518 !important;
+  color: #14181c !important;
+  font: 600 12px/1.2 Arial, Helvetica, sans-serif !important;
+  letter-spacing: 0.01em;
+  text-decoration: none !important;
+  vertical-align: middle;
+  position: relative;
+  z-index: 5;
+  white-space: nowrap;
+}
+
+.imdb-seen-hider-imdb:hover {
+  filter: brightness(1.05);
+}
+
 .imdb-seen-hider-lb {
   display: inline-flex !important;
   align-items: center;

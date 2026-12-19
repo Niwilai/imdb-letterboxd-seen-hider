@@ -5,7 +5,7 @@
     isDefaultTop500Path, parseLetterboxdListDocument, top500PagesFromDocument, inferRankPageSize,
     filmEntriesInDocument, revealTemplateFilms, filmsFromListHtml,
     isBlockedListHtml, commitLetterboxdRanks, loadLetterboxdRanks, imdbLinksFromFilmHtml,
-    rankExport,
+    rankExport, loadBundledLetterboxdGermanTitles, letterboxdTt, imdbTitleUrl, LB_RANKS_KEY, normalizeRankIndex,
   } = SeenHider;
 
   const BTN_CLASS = "imdb-seen-hider-btn";
@@ -17,13 +17,50 @@
   let seenTitles = {};
   let yearFilter = null;
   let ignoreSeen = false;
+  let rankBySlug = new Map();
+  let letterboxdIds = { ttBySlug: {} };
+  const IMDB_LINK_CLASS = "imdb-seen-hider-imdb";
+
+  function setRankFilms(index) {
+    rankBySlug = new Map(normalizeRankIndex(index).films.filter((film) => film.slug).map((film) => [film.slug, film]));
+  }
 
   function load() {
-    return loadState().then((state) => {
+    return Promise.all([loadState(), loadBundledLetterboxdGermanTitles()]).then(([state, titles]) => {
       seenTitles = state.seenTitles;
       yearFilter = state.yearFilter;
       ignoreSeen = state.ignoreSeen;
+      setRankFilms(state.letterboxdRanks);
+      letterboxdIds = titles || { ttBySlug: {} };
     });
+  }
+
+  function ensureImdbLink(entry) {
+    const { slug, row, title } = entry;
+    const film = rankBySlug.get(slug) || { slug };
+    const href = imdbTitleUrl(letterboxdTt(film, letterboxdIds));
+    let link = row.querySelector(`.${IMDB_LINK_CLASS}`);
+    if (!href) {
+      link?.remove();
+      return;
+    }
+    if (!link) {
+      link = document.createElement("a");
+      link.className = IMDB_LINK_CLASS;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const btn = row.querySelector(`.${BTN_CLASS}`);
+      if (btn) btn.insertAdjacentElement("beforebegin", link);
+      else {
+        const titleCell = row.querySelector("h3, .headline-2, .col-title, .prettify");
+        if (titleCell) titleCell.insertAdjacentElement("afterend", link);
+        else row.appendChild(link);
+      }
+    }
+    link.href = href;
+    link.textContent = "IMDb";
+    link.title = `Open ${title} on IMDb`;
+    link.setAttribute("aria-label", `Open ${title} on IMDb`);
   }
 
   function collectEntries() {
@@ -116,6 +153,7 @@
 
       row.classList.remove(HIDDEN_CLASS);
       ensureButton(entry);
+      ensureImdbLink(entry);
     }
   }
 
@@ -508,6 +546,7 @@
     if (changes[SEEN_KEY]) { seenTitles = migrateSeen(changes[SEEN_KEY].newValue); changed = true; }
     if (changes[YEAR_KEY]) { yearFilter = parseYearFilter(changes[YEAR_KEY].newValue); changed = true; }
     if (changes[IGNORE_SEEN_KEY]) { ignoreSeen = changes[IGNORE_SEEN_KEY].newValue === true; changed = true; }
+    if (changes[LB_RANKS_KEY]) { setRankFilms(changes[LB_RANKS_KEY].newValue); changed = true; }
     if (changed) applyState();
   });
 

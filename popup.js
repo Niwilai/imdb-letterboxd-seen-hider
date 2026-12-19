@@ -3,7 +3,6 @@ const {
   loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex, syncLetterboxdRanks,
   rankExport, chartExport, parseImportedJson, replaceLetterboxdRanks, loadImdbChart, saveImdbChart,
 } = SeenHider;
-const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
 
@@ -27,11 +26,6 @@ let chartCount = 0;
 
 function syncExport() {
   exportBtn.disabled = seenCount === 0 && rankCount === 0 && chartCount === 0;
-}
-
-function recentYears() {
-  const current = new Date().getFullYear();
-  return Array.from({ length: YEAR_COUNT }, (_, i) => current - i);
 }
 
 function saveYearFilter(year) {
@@ -73,23 +67,17 @@ function filterLabel(filter) {
 
 function renderYears(selected) {
   yearsEl.replaceChildren();
-  const presets = recentYears();
-  const options = [null, ...presets];
-  if (typeof selected === "number" && !presets.includes(selected)) options.push(selected);
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "year-btn";
+  allBtn.textContent = "All";
+  const allActive = selected == null;
+  allBtn.setAttribute("aria-pressed", String(allActive));
+  if (allActive) allBtn.classList.add("is-active");
+  allBtn.addEventListener("click", () => saveYearFilter(null).then(() => renderYears(null)));
+  yearsEl.appendChild(allBtn);
 
-  for (const year of options) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "year-btn";
-    btn.textContent = year == null ? "All" : String(year);
-    const active = !isRange(selected) && year === selected;
-    btn.setAttribute("aria-pressed", String(active));
-    if (active) btn.classList.add("is-active");
-    btn.addEventListener("click", () => saveYearFilter(year).then(() => renderYears(year)));
-    yearsEl.appendChild(btn);
-  }
-
-  if (isRange(selected)) {
+  if (selected != null) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "year-btn is-active";

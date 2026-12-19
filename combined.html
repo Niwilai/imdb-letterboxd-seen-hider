@@ -40,6 +40,51 @@
         </div>
         <button type="button" id="clear-filters">Clear</button>
       </div>
+      <div id="year-filter" class="year-filter" hidden>
+        <div class="filter">
+          <span class="filter-label">Year</span>
+          <div id="years" class="years" role="group" aria-label="Year filter"></div>
+        </div>
+        <form id="custom-year-form" class="custom-year">
+          <label for="custom-year">Custom year</label>
+          <input
+            id="custom-year"
+            name="year"
+            type="number"
+            min="1888"
+            max="2100"
+            step="1"
+            placeholder="e.g. 1994"
+            inputmode="numeric"
+          />
+          <button type="submit">Apply</button>
+        </form>
+        <form id="year-range-form" class="custom-year">
+          <label>Year range</label>
+          <input
+            id="year-from"
+            name="from"
+            type="number"
+            min="1888"
+            max="2100"
+            step="1"
+            placeholder="from"
+            inputmode="numeric"
+          />
+          <span class="dash">–</span>
+          <input
+            id="year-to"
+            name="to"
+            type="number"
+            min="1888"
+            max="2100"
+            step="1"
+            placeholder="to"
+            inputmode="numeric"
+          />
+          <button type="submit">Apply</button>
+        </form>
+      </div>
       <p id="empty" class="empty" hidden></p>
       <table id="table">
         <thead>

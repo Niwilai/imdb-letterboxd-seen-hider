@@ -773,6 +773,45 @@ var SeenHider = (() => {
     }).catch(() => ({}));
   }
 
+  let bundledLetterboxdGermanTitles = null;
+  function loadBundledLetterboxdGermanTitles() {
+    if (bundledLetterboxdGermanTitles) return Promise.resolve(bundledLetterboxdGermanTitles);
+    if (!chrome.runtime?.getURL) return Promise.resolve({ bySlug: {}, byTt: {}, ttBySlug: {} });
+    return fetch(chrome.runtime.getURL("letterboxd-titles-de.json")).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }).then((data) => {
+      const bySlug = data?.bySlug && typeof data.bySlug === "object" && !Array.isArray(data.bySlug) ? data.bySlug : {};
+      const byTt = data?.byTt && typeof data.byTt === "object" && !Array.isArray(data.byTt) ? data.byTt : {};
+      const ttBySlug = data?.ttBySlug && typeof data.ttBySlug === "object" && !Array.isArray(data.ttBySlug) ? data.ttBySlug : {};
+      bundledLetterboxdGermanTitles = { bySlug, byTt, ttBySlug };
+      return bundledLetterboxdGermanTitles;
+    }).catch(() => ({ bySlug: {}, byTt: {}, ttBySlug: {} }));
+  }
+
+  function letterboxdTt(film, titles) {
+    if (typeof film?.tt === "string" && /^tt\d+$/.test(film.tt)) return film.tt;
+    const mapped = film?.slug && typeof titles?.ttBySlug?.[film.slug] === "string" ? titles.ttBySlug[film.slug] : "";
+    return /^tt\d+$/.test(mapped) ? mapped : "";
+  }
+
+  function imdbTitleUrl(tt) {
+    return typeof tt === "string" && /^tt\d+$/.test(tt) ? `https://www.imdb.com/title/${tt}/` : "";
+  }
+
+  function letterboxdFilmUrl(slug) {
+    return typeof slug === "string" && slug ? `https://letterboxd.com/film/${encodeURIComponent(slug)}/` : "";
+  }
+
+  function letterboxdGermanTitle(film, titles) {
+    const byTt = titles?.byTt || {};
+    const bySlug = titles?.bySlug || {};
+    const fromTt = film?.tt && typeof byTt[film.tt] === "string" ? byTt[film.tt].replace(/\s+/g, " ").trim() : "";
+    if (fromTt) return fromTt;
+    const fromSlug = film?.slug && typeof bySlug[film.slug] === "string" ? bySlug[film.slug].replace(/\s+/g, " ").trim() : "";
+    return fromSlug;
+  }
+
   function loadImdbChart() {
     return Promise.all([
       chrome.storage.local.get(IMDB_CHART_KEY).then((data) => normalizeImdbChart(data[IMDB_CHART_KEY])),
@@ -953,15 +992,19 @@ var SeenHider = (() => {
   }
 
   function combinedByMedian(imdbFilms, rankIndex) {
-    const index = rankIndex && rankIndex.byTt ? rankIndex : indexLetterboxdRanks(rankIndex?.films || rankIndex || []);
+    const films = rankIndex?.films || (Array.isArray(rankIndex) ? rankIndex : []);
+    const index = rankIndex && rankIndex.byTt ? rankIndex : indexLetterboxdRanks(films);
+    const byRank = new Map(films.map((film) => [film.rank, film]));
     const rows = [];
     for (const film of normalizeImdbChart({ films: imdbFilms }).films) {
       let lbRank = letterboxdRankForId(index, film.tt);
       if (lbRank == null) lbRank = letterboxdRankFor(index, film.title, film.year);
       const onList = lbRank != null;
       const lbPlace = onList ? lbRank : LB_OUTSIDE_RANK;
+      const lbFilm = onList ? byRank.get(lbRank) : null;
       rows.push({
         tt: film.tt,
+        slug: lbFilm?.slug || "",
         title: film.title,
         titleDe: film.titleDe,
         year: film.year,
@@ -979,7 +1022,7 @@ var SeenHider = (() => {
     return rows.map((row, i) => ({ place: i + 1, ...row }));
   }
 
-  function letterboxdNotableMentions(imdbFilms, rankIndex) {
+  function letterboxdNotableMentions(imdbFilms, rankIndex, germanTitles) {
     const ranks = rankIndex?.films ? normalizeRankIndex(rankIndex) : normalizeRankIndex({ films: rankIndex || [] });
     const matched = new Set();
     for (const row of combinedByMedian(imdbFilms, ranks)) {
@@ -989,10 +1032,10 @@ var SeenHider = (() => {
       .filter((film) => film.rank >= 1 && film.rank <= LB_NOTABLE_LIMIT && !matched.has(film.rank))
       .map((film, i) => ({
         place: i + 1,
-        tt: film.tt || "",
+        tt: letterboxdTt(film, germanTitles),
         slug: film.slug || "",
         title: film.title,
-        titleDe: "",
+        titleDe: letterboxdGermanTitle(film, germanTitles),
         year: film.year,
         poster: film.poster || letterboxdPosterUrl(film.slug),
         lbRank: film.rank,
@@ -1472,6 +1515,10 @@ var SeenHider = (() => {
     saveImdbGermanTitles,
     loadTitleLang,
     saveTitleLang,
+    loadBundledLetterboxdGermanTitles,
+    letterboxdTt,
+    imdbTitleUrl,
+    letterboxdFilmUrl,
     combinedByMedian,
     letterboxdNotableMentions,
     filterCombinedRows,
