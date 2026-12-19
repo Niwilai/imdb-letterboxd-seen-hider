@@ -1,6 +1,6 @@
 const {
-  LB_RANKS_KEY, IMDB_CHART_KEY, LB_OUTSIDE_RANK,
-  loadImdbChart, loadLetterboxdRanks, combinedByMedian, filterCombinedRows,
+  SEEN_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY, IMDB_CHART_KEY, LB_OUTSIDE_RANK,
+  loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, filterCombinedRows, matchesSeen,
 } = SeenHider;
 
 const summaryEl = document.getElementById("summary");
@@ -9,6 +9,7 @@ const filtersEl = document.getElementById("filters");
 const tableEl = document.getElementById("table");
 const rowsEl = document.getElementById("rows");
 const boundIds = ["imdb-from", "imdb-to", "lb-from", "lb-to"];
+const hideSeenEl = document.getElementById("hide-seen");
 let latest = null;
 
 function formatWhen(updatedAt) {
@@ -40,8 +41,16 @@ function boundsActive(bounds) {
   return ["imdbFrom", "imdbTo", "lbFrom", "lbTo"].some((key) => bounds[key] != null && Number.isFinite(bounds[key]));
 }
 
-function render(chart, ranks) {
-  latest = { chart, ranks };
+function rowIsSeen(row, seenTitles) {
+  if (row.tt && seenTitles[row.tt]) return true;
+  return matchesSeen(seenTitles, row.title, row.year);
+}
+
+function render() {
+  const chart = latest?.chart;
+  const ranks = latest?.ranks || { updatedAt: 0, films: [] };
+  const seenTitles = latest?.seenTitles || {};
+  const hideSeen = hideSeenEl.checked;
   const films = chart?.films || [];
   if (!films.length) {
     summaryEl.textContent = "The median of each film’s IMDb Top 250 place and its Letterboxd Top 500 place. With two places, that is their average.";
@@ -55,15 +64,18 @@ function render(chart, ranks) {
 
   filtersEl.hidden = false;
   const allRows = combinedByMedian(films, ranks);
+  const unseenRows = hideSeen ? allRows.filter((row) => !rowIsSeen(row, seenTitles)) : allRows;
+  const hiddenSeen = allRows.length - unseenRows.length;
   const bounds = currentBounds();
-  const rows = filterCombinedRows(allRows, bounds);
+  const rows = filterCombinedRows(unseenRows, bounds);
   const missing = allRows.filter((row) => row.lbRank == null).length;
   const imdbWhen = formatWhen(chart.updatedAt);
   const lbWhen = formatWhen(ranks.updatedAt);
   const bits = [
-    boundsActive(bounds) ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
+    boundsActive(bounds) || hiddenSeen ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
+    hiddenSeen ? `${hiddenSeen} seen left out` : "",
     missing ? `${missing} counted as Letterboxd #${LB_OUTSIDE_RANK}` : "all of them are on the Letterboxd Top 500",
-  ];
+  ].filter(Boolean);
   if (imdbWhen) bits.push(`IMDb chart ${imdbWhen}`);
   if (ranks.films.length) bits.push(`Letterboxd ${ranks.films.length} ranks${lbWhen ? ` · ${lbWhen}` : ""}`);
   else bits.push("Letterboxd ranks not loaded, so every film is counted as #501 and this list still follows IMDb");
@@ -71,7 +83,9 @@ function render(chart, ranks) {
   rowsEl.replaceChildren();
   if (!rows.length) {
     emptyEl.hidden = false;
-    emptyEl.textContent = "No films in that IMDb and Letterboxd range.";
+    emptyEl.textContent = hiddenSeen && !boundsActive(bounds)
+      ? "Every film in this list is marked seen."
+      : "No films in that IMDb and Letterboxd range.";
     tableEl.hidden = true;
     return;
   }
@@ -118,22 +132,34 @@ function render(chart, ranks) {
 }
 
 function load() {
-  return Promise.all([loadImdbChart(), loadLetterboxdRanks()]).then(([chart, ranks]) => render(chart, ranks));
+  return Promise.all([loadImdbChart(), loadLetterboxdRanks(), loadState()]).then(([chart, ranks, state]) => {
+    latest = { chart, ranks, seenTitles: state.seenTitles, ignoreSeen: state.ignoreSeen };
+    hideSeenEl.checked = !state.ignoreSeen;
+    render();
+  });
 }
 
 filtersEl.addEventListener("input", () => {
-  if (latest) render(latest.chart, latest.ranks);
+  if (latest) render();
+});
+
+hideSeenEl.addEventListener("change", () => {
+  chrome.storage.local.set({ [IGNORE_SEEN_KEY]: !hideSeenEl.checked });
+  if (latest) {
+    latest.ignoreSeen = !hideSeenEl.checked;
+    render();
+  }
 });
 
 document.getElementById("clear-filters").addEventListener("click", () => {
   for (const id of boundIds) document.getElementById(id).value = "";
-  if (latest) render(latest.chart, latest.ranks);
+  if (latest) render();
 });
 
 load();
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (!changes[IMDB_CHART_KEY] && !changes[LB_RANKS_KEY]) return;
+  if (!changes[IMDB_CHART_KEY] && !changes[LB_RANKS_KEY] && !changes[SEEN_KEY] && !changes[IGNORE_SEEN_KEY]) return;
   load();
 });

@@ -14,6 +14,7 @@ Marking a film on one site hides it on both (bidirectional cross-matching).
 - **Year filter** — show only films from a specific year (presets + custom input)
 - **Temporary show** — toggle to reveal all seen films without losing your marks
 - **Letterboxd rank on IMDb** — each Top 250 row shows that film's place on the [Letterboxd Top 500](https://letterboxd.com/official/list/letterboxds-top-500-films/detail/) (`LB #42`), or `LB —` when it is not on that list
+- **Combined ranking** — a popup button opens the IMDb Top 250 ordered by the median of each film's IMDb place and Letterboxd place. Seen films stay hidden unless Hide seen films is unchecked
 - Cross-site matching uses normalized English titles + release year
 - All marks stored locally in `chrome.storage.local`
 

@@ -71,6 +71,17 @@ h1 {
   border-color: var(--accent);
 }
 
+.seen-toggle {
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.seen-toggle input {
+  width: auto;
+  margin: 0;
+}
+
 .dash { color: var(--muted); }
 
 #clear-filters {
