@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.1.18",
+  "version": "2.1.19",
   "web_accessible_resources": [
     {
       "resources": ["imdb-titles-de.json"],
@@ -11,7 +11,7 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: data:;"
   },
-  "description": "Hide seen films on the IMDb Top 250 and Letterboxd Top 500, and rank films by the median of both lists.",
+  "description": "Hide seen films on the IMDb Top 250 and Letterboxd Top 500, rank films by the median of both lists, and list Letterboxd Top 250 films that are not on IMDb.",
   "permissions": ["storage", "scripting", "downloads"],
   "background": {
     "service_worker": "background.js"

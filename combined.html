@@ -12,8 +12,12 @@
         <h1>Combined ranking</h1>
         <p id="summary" class="summary"></p>
       </header>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Ranking lists" hidden>
+        <button type="button" role="tab" id="tab-combined" aria-selected="true" aria-controls="table">Combined</button>
+        <button type="button" role="tab" id="tab-notable" aria-selected="false" aria-controls="table">Notable mentions</button>
+      </div>
       <div id="filters" class="filters" hidden>
-        <div class="filter">
+        <div class="filter" id="imdb-filter">
           <span class="filter-label">IMDb</span>
           <input id="imdb-from" type="number" min="1" max="250" step="1" inputmode="numeric" placeholder="1" aria-label="IMDb place from" />
           <span class="dash">–</span>

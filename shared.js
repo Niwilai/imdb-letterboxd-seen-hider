@@ -29,6 +29,7 @@ var SeenHider = (() => {
   const LB_LIST_SLUG = "letterboxds-top-500-films";
   const LB_PAGE_SIZE = 100;
   const LB_LIST_LENGTH = 500;
+  const LB_NOTABLE_LIMIT = 250;
   const LB_OUTSIDE_RANK = LB_LIST_LENGTH + 1;
   const LB_MAX_PAGES = 12;
   const LB_STALE_MS = 12 * 60 * 60 * 1000;
@@ -159,6 +160,7 @@ var SeenHider = (() => {
       seen.add(key);
       const tt = typeof film.tt === "string" && /^tt\d+$/.test(film.tt) ? film.tt : null;
       const originalTitle = typeof film.originalTitle === "string" ? film.originalTitle.trim() : "";
+      const poster = posterUrl(film.poster);
       films.push({
         rank,
         title: film.title,
@@ -167,6 +169,7 @@ var SeenHider = (() => {
         tt,
         originalTitle: originalTitle && originalTitle !== film.title ? originalTitle : null,
         ttMiss: film.ttMiss === true && !tt,
+        poster,
       });
     }
     films.sort((a, b) => a.rank - b.rank);
@@ -415,7 +418,9 @@ var SeenHider = (() => {
       if (film?.slug) bySlug.set(film.slug, film);
     }
     for (const film of incoming || []) {
-      if (film?.slug) bySlug.set(film.slug, film);
+      if (!film?.slug) continue;
+      const prev = bySlug.get(film.slug);
+      bySlug.set(film.slug, prev ? { ...prev, ...film, poster: film.poster || prev.poster || "" } : film);
     }
     return [...bySlug.values()].sort((a, b) => a.rank - b.rank);
   }
@@ -423,7 +428,7 @@ var SeenHider = (() => {
   function sameRankFilms(a, b) {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) {
-      if (a[i].slug !== b[i].slug || a[i].rank !== b[i].rank || a[i].year !== b[i].year || a[i].title !== b[i].title || a[i].tt !== b[i].tt || a[i].originalTitle !== b[i].originalTitle || a[i].ttMiss !== b[i].ttMiss) {
+      if (a[i].slug !== b[i].slug || a[i].rank !== b[i].rank || a[i].year !== b[i].year || a[i].title !== b[i].title || a[i].tt !== b[i].tt || a[i].originalTitle !== b[i].originalTitle || a[i].ttMiss !== b[i].ttMiss || a[i].poster !== b[i].poster) {
         return false;
       }
     }
@@ -525,6 +530,11 @@ var SeenHider = (() => {
     } catch {
       return "";
     }
+  }
+
+  function letterboxdPosterUrl(slug) {
+    if (typeof slug !== "string" || !slug) return "";
+    return `https://letterboxd.com/film/${encodeURIComponent(slug)}/image-150/`;
   }
 
   function posterThumb(value) {
@@ -969,6 +979,26 @@ var SeenHider = (() => {
     return rows.map((row, i) => ({ place: i + 1, ...row }));
   }
 
+  function letterboxdNotableMentions(imdbFilms, rankIndex) {
+    const ranks = rankIndex?.films ? normalizeRankIndex(rankIndex) : normalizeRankIndex({ films: rankIndex || [] });
+    const matched = new Set();
+    for (const row of combinedByMedian(imdbFilms, ranks)) {
+      if (row.lbRank != null) matched.add(row.lbRank);
+    }
+    return ranks.films
+      .filter((film) => film.rank >= 1 && film.rank <= LB_NOTABLE_LIMIT && !matched.has(film.rank))
+      .map((film, i) => ({
+        place: i + 1,
+        tt: film.tt || "",
+        slug: film.slug || "",
+        title: film.title,
+        titleDe: "",
+        year: film.year,
+        poster: film.poster || letterboxdPosterUrl(film.slug),
+        lbRank: film.rank,
+      }));
+  }
+
   function rankBound(value) {
     if (value == null || value === "") return null;
     const n = Number(value);
@@ -1032,6 +1062,7 @@ var SeenHider = (() => {
         };
         if (film.tt) row.tt = film.tt;
         if (film.originalTitle) row.originalTitle = film.originalTitle;
+        if (film.poster) row.poster = film.poster;
         return row;
       }),
     };
@@ -1394,6 +1425,7 @@ var SeenHider = (() => {
     IMDB_CHART_KEY,
     TITLE_LANG_KEY,
     LB_OUTSIDE_RANK,
+    LB_NOTABLE_LIMIT,
     normalizeTitle,
     migrateSeen,
     loadState,
@@ -1429,6 +1461,7 @@ var SeenHider = (() => {
     loadImdbChart,
     saveImdbChart,
     posterUrl,
+    letterboxdPosterUrl,
     posterThumb,
     postersFromImdbChartHtml,
     chartMissingPosters,
@@ -1440,6 +1473,7 @@ var SeenHider = (() => {
     loadTitleLang,
     saveTitleLang,
     combinedByMedian,
+    letterboxdNotableMentions,
     filterCombinedRows,
     upsertLetterboxdRanks,
     syncLetterboxdRanks,
