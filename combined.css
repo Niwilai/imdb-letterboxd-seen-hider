@@ -125,7 +125,27 @@ th {
 td {
   padding: 9px 10px;
   border-bottom: 1px solid var(--line);
-  vertical-align: baseline;
+  vertical-align: middle;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.cover { width: 52px; padding-right: 0; }
+
+.cover img,
+.cover .missing {
+  display: block;
+  width: 40px;
+  height: 60px;
+  border-radius: 2px;
+  background: var(--surface);
+  object-fit: cover;
 }
 
 tbody tr:hover td { background: var(--surface); }

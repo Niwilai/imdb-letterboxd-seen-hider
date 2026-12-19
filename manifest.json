@@ -1,7 +1,10 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.1.12",
+  "version": "2.1.14",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: data:;"
+  },
   "description": "Hide seen films on the IMDb Top 250 and Letterboxd Top 500, and rank films by the median of both lists.",
   "permissions": ["storage", "scripting", "downloads"],
   "background": {

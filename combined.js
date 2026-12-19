@@ -1,6 +1,7 @@
 const {
   SEEN_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY, IMDB_CHART_KEY, LB_OUTSIDE_RANK,
   loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, filterCombinedRows, matchesSeen,
+  chartMissingPosters, fillImdbChartPosters, posterThumb,
 } = SeenHider;
 
 const summaryEl = document.getElementById("summary");
@@ -126,9 +127,46 @@ function render() {
     median.className = "num median";
     median.textContent = formatMedian(row.median);
 
-    tr.append(place, film, imdb, lb, median);
+    const cover = document.createElement("td");
+    cover.className = "cover";
+    const poster = posterThumb(row.poster);
+    if (poster) {
+      const img = document.createElement("img");
+      img.src = poster;
+      img.alt = "";
+      img.width = 40;
+      img.height = 60;
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => {
+        const missing = document.createElement("span");
+        missing.className = "missing";
+        missing.setAttribute("aria-hidden", "true");
+        img.replaceWith(missing);
+      });
+      cover.append(img);
+    } else {
+      const missing = document.createElement("span");
+      missing.className = "missing";
+      missing.setAttribute("aria-hidden", "true");
+      cover.append(missing);
+    }
+
+    tr.append(place, cover, film, imdb, lb, median);
     rowsEl.append(tr);
   }
+}
+
+function fillMissingChartData(chart) {
+  if (!chartMissingPosters(chart)) return Promise.resolve();
+  summaryEl.textContent = `${summaryEl.textContent} Loading covers…`;
+  return fillImdbChartPosters().then(() => loadImdbChart()).then((filled) => {
+    if (!filled?.films?.length || !latest) return;
+    latest.chart = filled;
+    render();
+  }).catch(() => {
+    if (latest) render();
+  });
 }
 
 function load() {
@@ -136,6 +174,7 @@ function load() {
     latest = { chart, ranks, seenTitles: state.seenTitles, ignoreSeen: state.ignoreSeen };
     hideSeenEl.checked = !state.ignoreSeen;
     render();
+    return fillMissingChartData(chart);
   });
 }
 

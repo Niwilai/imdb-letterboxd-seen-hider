@@ -46,7 +46,7 @@ Ranks are matched by English title and year, so the IMDb chart needs to be the E
 
 ## Privacy
 
-Seen marks never leave your browser. To show Letterboxd places on IMDb, the extension requests the pages of [Letterboxd's Top 500](https://letterboxd.com/official/list/letterboxds-top-500-films/detail/) (five pages, 100 films each) and stores those ranks locally. Those requests go only to Letterboxd.
+Seen marks never leave your browser. To show Letterboxd places on IMDb, the extension requests the pages of [Letterboxd's Top 500](https://letterboxd.com/official/list/letterboxds-top-500-films/detail/) (five pages, 100 films each) and stores those ranks locally. Those requests go only to Letterboxd. Combined ranking covers come from the English IMDb Top 250; if the saved chart has no poster links yet, that page requests the chart and stores the links locally.
 
 ## Attribution
 

@@ -1,7 +1,7 @@
 const {
   SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
   loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex, syncLetterboxdRanks,
-  rankExport, parseImportedJson, replaceLetterboxdRanks,
+  rankExport, chartExport, parseImportedJson, replaceLetterboxdRanks, loadImdbChart, saveImdbChart,
 } = SeenHider;
 const YEAR_COUNT = 10;
 const MIN_YEAR = 1888;
@@ -23,9 +23,10 @@ const lbStatus = document.getElementById("lb-status");
 const lbRefresh = document.getElementById("lb-refresh");
 let seenCount = 0;
 let rankCount = 0;
+let chartCount = 0;
 
 function syncExport() {
-  exportBtn.disabled = seenCount === 0 && rankCount === 0;
+  exportBtn.disabled = seenCount === 0 && rankCount === 0 && chartCount === 0;
 }
 
 function recentYears() {
@@ -203,10 +204,11 @@ const importBtn = document.getElementById("import");
 const importFile = document.getElementById("import-file");
 
 exportBtn.addEventListener("click", () => {
-  loadState().then(({ seenTitles, letterboxdRanks }) => {
+  Promise.all([loadState(), loadImdbChart()]).then(([{ seenTitles, letterboxdRanks }, imdbChart]) => {
     const payload = {
       seen: seenTitles,
       letterboxdRanks: rankExport(letterboxdRanks),
+      imdbChart: chartExport(imdbChart),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -228,7 +230,7 @@ importFile.addEventListener("change", () => {
     try {
       const data = JSON.parse(reader.result);
       const imported = parseImportedJson(data);
-      if (!imported.seen && !imported.ranks) {
+      if (!imported.seen && !imported.ranks && !imported.chart) {
         alert("No valid entries found in file.");
         return;
       }
@@ -241,6 +243,7 @@ importFile.addEventListener("change", () => {
       if (imported.ranks) replaceLetterboxdRanks(imported.ranks).then((index) => {
         if (index) renderLbStatus(index);
       });
+      if (imported.chart) saveImdbChart(imported.chart.films);
     } catch {
       alert("Invalid JSON file.");
     }
@@ -273,11 +276,13 @@ lbRefresh.addEventListener("click", () => {
   });
 });
 
-loadState().then(({ seenTitles, yearFilter, ignoreSeen, letterboxdRanks }) => {
+Promise.all([loadState(), loadImdbChart()]).then(([{ seenTitles, yearFilter, ignoreSeen, letterboxdRanks }, imdbChart]) => {
   renderIgnoreSeen(ignoreSeen);
   renderYears(yearFilter);
   renderSeen(seenTitles);
   renderLbStatus(letterboxdRanks);
+  chartCount = imdbChart.films.length;
+  syncExport();
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {

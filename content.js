@@ -3,7 +3,7 @@
     SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
     loadState, saveSeen, migrateSeen, matchesSeen, parseYearFilter, yearMatchesFilter,
     indexLetterboxdRanks, letterboxdRankFor, letterboxdRankForId, normalizeRankIndex, ranksAreFresh, syncLetterboxdRanks,
-    saveImdbChart,
+    saveImdbChart, posterUrl,
   } = SeenHider;
 
   const BTN_CLASS = "imdb-seen-hider-btn";
@@ -67,14 +67,18 @@
     const meta = {};
     function add(id, title, year) {
       if (!id || !/^tt\d+$/.test(id)) return;
-      if (!meta[id]) meta[id] = { titles: [], year: null };
+      if (!meta[id]) meta[id] = { titles: [], year: null, poster: "" };
       if (title && !meta[id].titles.includes(title)) meta[id].titles.push(title);
       if (meta[id].year == null && year != null) meta[id].year = year;
     }
     function walk(node, depth) {
       if (!node || typeof node !== "object" || depth > 40) return;
       if (Array.isArray(node)) { for (const item of node) walk(item, depth + 1); return; }
-      const id = [node.id, node.titleId, node.const].find((value) => typeof value === "string" && /^tt\d+$/.test(value));
+      const id = [node.id, node.titleId, node.const, node.url, node["@id"]].map((value) => {
+        if (typeof value !== "string") return "";
+        const match = value.match(/\b(tt\d+)\b/);
+        return match ? match[1] : "";
+      }).find(Boolean);
       if (id) {
         const year = filmYear(
           node.releaseYear?.year,
@@ -85,6 +89,11 @@
         add(id, textField(node.titleText), year);
         add(id, textField(node.originalTitleText), null);
         add(id, textField(node.primaryTitle), null);
+        add(id, typeof node.name === "string" ? node.name : "", null);
+        const image = typeof node.primaryImage === "string" ? node.primaryImage
+          : node.primaryImage?.url || (typeof node.image === "string" ? node.image : node.image?.url) || "";
+        const poster = posterUrl(image);
+        if (poster && !meta[id].poster) meta[id].poster = poster;
       }
       for (const value of Object.values(node)) walk(value, depth + 1);
     }
@@ -414,6 +423,22 @@
 
   let lastChartSig = "";
   let chartSave = Promise.resolve();
+  function posterFromRow(row) {
+    const img = row.querySelector(".cli-poster-container img, img.ipc-image, img");
+    if (!img) return "";
+    const candidates = [
+      img.currentSrc,
+      img.getAttribute("src"),
+      img.getAttribute("data-src"),
+      (img.getAttribute("srcset") || "").split(",")[0]?.trim().split(/\s+/)[0],
+    ];
+    for (const candidate of candidates) {
+      const poster = posterUrl(candidate || "");
+      if (poster) return poster;
+    }
+    return "";
+  }
+
   function rememberImdbChart(entries) {
     if (!isPageEnglish()) return;
     const films = [];
@@ -422,10 +447,11 @@
       const rank = chartPosition(entry.row) || index + 1;
       if (!entry.id || rank < 1 || rank > 250 || seenRank.has(rank)) return;
       seenRank.add(rank);
-      films.push({ rank, title: entry.title, year: entry.year, tt: entry.id });
+      const poster = posterFromRow(entry.row) || chartMeta[entry.id]?.poster || "";
+      films.push({ rank, title: entry.title, year: entry.year, tt: entry.id, poster });
     });
     if (films.length < 100) return;
-    const sig = films.map((film) => `${film.rank}:${film.tt}:${film.year}:${film.title}`).join("|");
+    const sig = films.map((film) => `${film.rank}:${film.tt}:${film.year}:${film.title}:${film.poster}`).join("|");
     if (sig === lastChartSig) return;
     lastChartSig = sig;
     chartSave = chartSave.then(() => saveImdbChart(films), () => saveImdbChart(films));
