@@ -3,7 +3,7 @@
     SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
     loadState, saveSeen, migrateSeen, matchesSeen, parseYearFilter, yearMatchesFilter,
     indexLetterboxdRanks, letterboxdRankFor, letterboxdRankForId, normalizeRankIndex, ranksAreFresh, syncLetterboxdRanks,
-    saveImdbChart, posterUrl,
+    saveImdbChart, saveImdbGermanTitles, fillImdbChartGermanTitles, posterUrl,
   } = SeenHider;
 
   const BTN_CLASS = "imdb-seen-hider-btn";
@@ -217,6 +217,10 @@
     return path.startsWith("/chart/top") || path.startsWith("/en/");
   }
 
+  function isPageGerman() {
+    return window.location.pathname.startsWith("/de/chart/top");
+  }
+
   function isSeen(id, title, year) {
     if (seenTitles[id]) return true;
     // Cross-match: check if a Letterboxd entry matches this title (English)
@@ -413,6 +417,8 @@
     }
 
     rememberImdbChart(entries);
+    rememberGermanTitles(entries);
+    rememberStoredGermanTitles();
 
     const stored = letterboxdRanks.films?.length || 0;
     if (!entries.length || badges > 0) setImdbNote("");
@@ -455,6 +461,26 @@
     if (sig === lastChartSig) return;
     lastChartSig = sig;
     chartSave = chartSave.then(() => saveImdbChart(films), () => saveImdbChart(films));
+  }
+
+  function rememberStoredGermanTitles() {
+    if (!isPageEnglish()) return;
+    chartSave = chartSave.then(() => fillImdbChartGermanTitles(), () => fillImdbChartGermanTitles());
+  }
+
+  let lastGermanSig = "";
+  function rememberGermanTitles(entries) {
+    if (!isPageGerman()) return;
+    const titles = {};
+    for (const entry of entries) {
+      if (entry.id && entry.title) titles[entry.id] = entry.title;
+    }
+    const ids = Object.keys(titles);
+    if (ids.length < 100) return;
+    const sig = ids.sort().map((id) => `${id}:${titles[id]}`).join("|");
+    if (sig === lastGermanSig) return;
+    lastGermanSig = sig;
+    chartSave = chartSave.then(() => saveImdbGermanTitles(titles), () => saveImdbGermanTitles(titles));
   }
 
   let scheduled = false;

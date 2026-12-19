@@ -1,7 +1,9 @@
 const {
-  SEEN_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY, IMDB_CHART_KEY, LB_OUTSIDE_RANK,
+  SEEN_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY, IMDB_CHART_KEY, TITLE_LANG_KEY, LB_OUTSIDE_RANK,
   loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, filterCombinedRows, matchesSeen,
   chartMissingPosters, fillImdbChartPosters, posterThumb,
+  chartMissingGermanTitles, fillImdbChartGermanTitles,
+  loadTitleLang, saveTitleLang,
 } = SeenHider;
 
 const summaryEl = document.getElementById("summary");
@@ -11,7 +13,10 @@ const tableEl = document.getElementById("table");
 const rowsEl = document.getElementById("rows");
 const boundIds = ["imdb-from", "imdb-to", "lb-from", "lb-to"];
 const hideSeenEl = document.getElementById("hide-seen");
+const titleEnEl = document.getElementById("title-en");
+const titleDeEl = document.getElementById("title-de");
 let latest = null;
+let titleLang = "en";
 
 function formatWhen(updatedAt) {
   if (!updatedAt) return "";
@@ -45,6 +50,16 @@ function boundsActive(bounds) {
 function rowIsSeen(row, seenTitles) {
   if (row.tt && seenTitles[row.tt]) return true;
   return matchesSeen(seenTitles, row.title, row.year);
+}
+
+function displayTitle(row) {
+  if (titleLang === "de" && row.titleDe) return row.titleDe;
+  return row.title;
+}
+
+function syncTitleLangButtons() {
+  titleEnEl.setAttribute("aria-pressed", titleLang === "en" ? "true" : "false");
+  titleDeEl.setAttribute("aria-pressed", titleLang === "de" ? "true" : "false");
 }
 
 function render() {
@@ -105,7 +120,7 @@ function render() {
     link.href = row.tt ? `https://www.imdb.com/title/${row.tt}/` : "https://www.imdb.com/chart/top/";
     link.target = "_blank";
     link.rel = "noopener";
-    link.textContent = row.title;
+    link.textContent = displayTitle(row);
     film.append(link);
     if (row.year != null) {
       const year = document.createElement("span");
@@ -158,9 +173,12 @@ function render() {
 }
 
 function fillMissingChartData(chart) {
-  if (!chartMissingPosters(chart)) return Promise.resolve();
-  summaryEl.textContent = `${summaryEl.textContent} Loading covers…`;
-  return fillImdbChartPosters().then(() => loadImdbChart()).then((filled) => {
+  const jobs = [];
+  if (chartMissingPosters(chart)) jobs.push(fillImdbChartPosters());
+  if (chartMissingGermanTitles(chart)) jobs.push(fillImdbChartGermanTitles());
+  if (!jobs.length) return Promise.resolve();
+  if (chartMissingPosters(chart)) summaryEl.textContent = `${summaryEl.textContent} Loading covers…`;
+  return Promise.all(jobs).then(() => loadImdbChart()).then((filled) => {
     if (!filled?.films?.length || !latest) return;
     latest.chart = filled;
     render();
@@ -170,9 +188,11 @@ function fillMissingChartData(chart) {
 }
 
 function load() {
-  return Promise.all([loadImdbChart(), loadLetterboxdRanks(), loadState()]).then(([chart, ranks, state]) => {
+  return Promise.all([loadImdbChart(), loadLetterboxdRanks(), loadState(), loadTitleLang()]).then(([chart, ranks, state, lang]) => {
     latest = { chart, ranks, seenTitles: state.seenTitles, ignoreSeen: state.ignoreSeen };
     hideSeenEl.checked = !state.ignoreSeen;
+    titleLang = lang;
+    syncTitleLangButtons();
     render();
     return fillMissingChartData(chart);
   });
@@ -195,10 +215,29 @@ document.getElementById("clear-filters").addEventListener("click", () => {
   if (latest) render();
 });
 
+function setTitleLang(lang) {
+  return saveTitleLang(lang).then((saved) => {
+    titleLang = saved;
+    syncTitleLangButtons();
+    if (latest) render();
+  });
+}
+
+titleEnEl.addEventListener("click", () => { setTitleLang("en"); });
+titleDeEl.addEventListener("click", () => { setTitleLang("de"); });
+
 load();
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  const titleOnly = changes[TITLE_LANG_KEY] && !changes[IMDB_CHART_KEY] && !changes[LB_RANKS_KEY] &&
+    !changes[SEEN_KEY] && !changes[IGNORE_SEEN_KEY];
+  if (titleOnly) {
+    titleLang = changes[TITLE_LANG_KEY].newValue === "de" ? "de" : "en";
+    syncTitleLangButtons();
+    if (latest) render();
+    return;
+  }
   if (!changes[IMDB_CHART_KEY] && !changes[LB_RANKS_KEY] && !changes[SEEN_KEY] && !changes[IGNORE_SEEN_KEY]) return;
   load();
 });

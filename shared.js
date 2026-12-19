@@ -12,7 +12,7 @@
 //   }
 //   imdbChart = {
 //     updatedAt: 1710000000000,
-//     films: [{ rank: 1, title: "The Shawshank Redemption", year: 1994, tt: "tt0111161", poster: "https://..." }]
+//     films: [{ rank: 1, title: "The Shawshank Redemption", titleDe: "Die Verurteilten", year: 1994, tt: "tt0111161", poster: "https://..." }]
 //   }
 //
 // IMDb entries are keyed by tt id; Letterboxd entries by slug.
@@ -25,6 +25,7 @@ var SeenHider = (() => {
   const IGNORE_SEEN_KEY = "ignoreSeen";
   const LB_RANKS_KEY = "letterboxdRanks";
   const IMDB_CHART_KEY = "imdbChart";
+  const TITLE_LANG_KEY = "titleLang";
   const LB_LIST_SLUG = "letterboxds-top-500-films";
   const LB_PAGE_SIZE = 100;
   const LB_LIST_LENGTH = 500;
@@ -611,6 +612,108 @@ var SeenHider = (() => {
     return films.some((film) => film.tt && !film.poster);
   }
 
+  function titleFromNode(node) {
+    if (!node || typeof node !== "object") return "";
+    if (typeof node.titleText === "string") return node.titleText.trim();
+    if (node.titleText && typeof node.titleText.text === "string") return node.titleText.text.trim();
+    if (typeof node.name === "string") return node.name.trim();
+    if (typeof node.title === "string") return node.title.trim();
+    return "";
+  }
+
+  function titlesFromImdbChartHtml(html) {
+    const titles = {};
+    if (typeof html !== "string" || !html) return titles;
+
+    function remember(tt, title) {
+      const clean = typeof title === "string" ? title.replace(/\s+/g, " ").trim() : "";
+      if (tt && clean && !titles[tt]) titles[tt] = clean;
+    }
+
+    function takeNode(node) {
+      if (!node || typeof node !== "object" || Array.isArray(node)) return;
+      const tt = ttFromValue(node.id) || ttFromValue(node.titleId) || ttFromValue(node.const) ||
+        ttFromValue(node.url) || ttFromValue(node["@id"]);
+      remember(tt, titleFromNode(node));
+    }
+
+    function walk(node, depth) {
+      if (!node || typeof node !== "object" || depth > 40) return;
+      if (Array.isArray(node)) {
+        for (const item of node) walk(item, depth + 1);
+        return;
+      }
+      takeNode(node);
+      if (node.item) takeNode(node.item);
+      if (node.node) takeNode(node.node);
+      for (const value of Object.values(node)) walk(value, depth + 1);
+    }
+
+    const next = html.match(/<script[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (next?.[1]) {
+      try {
+        const data = JSON.parse(next[1]);
+        const edges = data?.props?.pageProps?.pageData?.chartTitles?.edges;
+        if (Array.isArray(edges)) {
+          for (const edge of edges) takeNode(edge?.node || edge?.item || edge);
+        }
+        walk(data, 0);
+      } catch {}
+    }
+
+    const ldRe = /<script[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    let ld;
+    while ((ld = ldRe.exec(html))) {
+      try { walk(JSON.parse(ld[1]), 0); } catch {}
+    }
+    return titles;
+  }
+
+  function imdbChartHtmlLocale(html) {
+    if (typeof html !== "string" || !html) return "";
+    const lang = (html.match(/<html\b[^>]*\blang=["']([^"']+)["']/i) || [])[1];
+    if (lang) return lang.toLowerCase();
+    const next = html.match(/<script[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (!next?.[1]) return "";
+    try {
+      const data = JSON.parse(next[1]);
+      const locale = data?.props?.pageProps?.translationContext?.i18n?.locale || data?.locale || "";
+      return typeof locale === "string" ? locale.toLowerCase() : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function imdbChartHtmlLooksGerman(html) {
+    return imdbChartHtmlLooksReal(html) && imdbChartHtmlLocale(html).startsWith("de");
+  }
+
+  function chartMissingGermanTitles(chart) {
+    const films = chart?.films || [];
+    return films.some((film) => film.tt && !film.titleDe);
+  }
+
+  function applyChartGermanTitles(chart, titles) {
+    const films = (chart?.films || []).map((film) => ({
+      ...film,
+      titleDe: film.titleDe || (typeof titles?.[film.tt] === "string" ? titles[film.tt] : "") || "",
+    }));
+    return { updatedAt: chart?.updatedAt || 0, films };
+  }
+
+  function normalizeTitleLang(value) {
+    return value === "de" ? "de" : "en";
+  }
+
+  function loadTitleLang() {
+    return chrome.storage.local.get(TITLE_LANG_KEY).then((data) => normalizeTitleLang(data[TITLE_LANG_KEY]));
+  }
+
+  function saveTitleLang(value) {
+    const titleLang = normalizeTitleLang(value);
+    return chrome.storage.local.set({ [TITLE_LANG_KEY]: titleLang }).then(() => titleLang);
+  }
+
   function applyChartPosters(chart, posters) {
     const films = (chart?.films || []).map((film) => ({
       ...film,
@@ -633,9 +736,11 @@ var SeenHider = (() => {
       if (tt) seenTt.add(tt);
       seenRank.add(rank);
       const poster = posterUrl(film.poster);
+      const titleDe = typeof film.titleDe === "string" ? film.titleDe.replace(/\s+/g, " ").trim() : "";
       films.push({
         rank,
         title: film.title,
+        titleDe,
         year: typeof film.year === "number" ? film.year : null,
         tt,
         poster,
@@ -645,8 +750,29 @@ var SeenHider = (() => {
     return { updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : 0, films };
   }
 
+  let bundledGermanTitles = null;
+  function loadBundledGermanTitles() {
+    if (bundledGermanTitles) return Promise.resolve(bundledGermanTitles);
+    if (!chrome.runtime?.getURL) return Promise.resolve({});
+    return fetch(chrome.runtime.getURL("imdb-titles-de.json")).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }).then((data) => {
+      bundledGermanTitles = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      return bundledGermanTitles;
+    }).catch(() => ({}));
+  }
+
   function loadImdbChart() {
-    return chrome.storage.local.get(IMDB_CHART_KEY).then((data) => normalizeImdbChart(data[IMDB_CHART_KEY]));
+    return Promise.all([
+      chrome.storage.local.get(IMDB_CHART_KEY).then((data) => normalizeImdbChart(data[IMDB_CHART_KEY])),
+      loadBundledGermanTitles(),
+    ]).then(([chart, titles]) => {
+      if (!chart.films.length) return chart;
+      const next = applyChartGermanTitles(chart, titles);
+      if (!next.films.some((film, i) => film.titleDe !== chart.films[i].titleDe)) return next;
+      return saveImdbChart(next.films).then((saved) => saved || next);
+    });
   }
 
   function saveImdbChart(films) {
@@ -662,12 +788,14 @@ var SeenHider = (() => {
         return {
           ...film,
           poster: film.poster || old.poster,
+          titleDe: film.titleDe || old.titleDe,
         };
       });
       const same = prev.films.length === chart.films.length && prev.films.every((film, i) =>
         film.tt === chart.films[i].tt &&
         film.rank === chart.films[i].rank &&
         film.title === chart.films[i].title &&
+        film.titleDe === chart.films[i].titleDe &&
         film.year === chart.films[i].year &&
         film.poster === chart.films[i].poster
       );
@@ -770,6 +898,14 @@ var SeenHider = (() => {
     }).then((html) => (imdbChartHtmlLooksReal(html) ? html : ""));
   }
 
+  function readImdbGermanChartHtml() {
+    const url = "https://www.imdb.com/de/chart/top/";
+    const patterns = ["https://www.imdb.com/de/chart/top*"];
+    return fetchImdbChartHtml(url, imdbChartHtmlLooksGerman).catch(() => readOpenImdbChartHtml(patterns)).then((html) => (
+      imdbChartHtmlLooksGerman(html) ? html : ""
+    ));
+  }
+
   let posterFill = null;
   function fillImdbChartPosters() {
     if (posterFill) return posterFill;
@@ -788,6 +924,24 @@ var SeenHider = (() => {
     return posterFill;
   }
 
+  let germanTitleFill = null;
+  function fillImdbChartGermanTitles() {
+    if (germanTitleFill) return germanTitleFill;
+    germanTitleFill = loadImdbChart().finally(() => {
+      germanTitleFill = null;
+    });
+    return germanTitleFill;
+  }
+
+  function saveImdbGermanTitles(titlesByTt) {
+    return loadImdbChart().then((chart) => {
+      if (!chart.films.length) return chart;
+      const next = applyChartGermanTitles(chart, titlesByTt || {});
+      if (!next.films.some((film, i) => film.titleDe !== chart.films[i].titleDe)) return chart;
+      return saveImdbChart(next.films).then((saved) => saved || next);
+    });
+  }
+
   function combinedByMedian(imdbFilms, rankIndex) {
     const index = rankIndex && rankIndex.byTt ? rankIndex : indexLetterboxdRanks(rankIndex?.films || rankIndex || []);
     const rows = [];
@@ -799,6 +953,7 @@ var SeenHider = (() => {
       rows.push({
         tt: film.tt,
         title: film.title,
+        titleDe: film.titleDe,
         year: film.year,
         poster: film.poster,
         imdbRank: film.rank,
@@ -857,6 +1012,7 @@ var SeenHider = (() => {
           year: film.year,
           tt: film.tt,
         };
+        if (film.titleDe) row.titleDe = film.titleDe;
         if (film.poster) row.poster = film.poster;
         return row;
       }),
@@ -1236,6 +1392,7 @@ var SeenHider = (() => {
     IGNORE_SEEN_KEY,
     LB_RANKS_KEY,
     IMDB_CHART_KEY,
+    TITLE_LANG_KEY,
     LB_OUTSIDE_RANK,
     normalizeTitle,
     migrateSeen,
@@ -1276,6 +1433,12 @@ var SeenHider = (() => {
     postersFromImdbChartHtml,
     chartMissingPosters,
     fillImdbChartPosters,
+    titlesFromImdbChartHtml,
+    chartMissingGermanTitles,
+    fillImdbChartGermanTitles,
+    saveImdbGermanTitles,
+    loadTitleLang,
+    saveTitleLang,
     combinedByMedian,
     filterCombinedRows,
     upsertLetterboxdRanks,

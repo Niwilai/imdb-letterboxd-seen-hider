@@ -1,7 +1,13 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.1.14",
+  "version": "2.1.18",
+  "web_accessible_resources": [
+    {
+      "resources": ["imdb-titles-de.json"],
+      "matches": ["https://www.imdb.com/*"]
+    }
+  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: data:;"
   },

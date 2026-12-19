@@ -82,6 +82,22 @@ h1 {
   margin: 0;
 }
 
+.title-lang button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.title-lang button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .dash { color: var(--muted); }
 
 #clear-filters {
