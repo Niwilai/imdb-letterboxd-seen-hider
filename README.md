@@ -37,9 +37,8 @@ Letterboxd titles are always in English, so marking a film there automatically e
 ## Usage
 
 - Click **Seen** next to any film to hide it
-- Click the extension icon to manage marks, filter by year, or temporarily show all films. Combined ranking uses that same year filter, and changing it on either page updates the other
-- Use **Unhide** in the popup to restore individual films
-- Use **Clear all** to reset everything
+- Click the extension icon to see the seen-film count, filter by year, or temporarily show all films. Combined ranking uses that same year filter, and changing it on either page updates the other
+- To restore one film, turn on **Temporarily show seen films**, then click **Seen ✓** next to that film on IMDb or Letterboxd
 - On the English IMDb Top 250, `LB #42` is that film's place on the Letterboxd Top 500. Hover it to see both ranks. `LB —` means the film is not on the Letterboxd list
 - On the Letterboxd Top 500, **IMDb** opens that film's IMDb page. Combined ranking titles and place numbers do the same
 - Use **Update movie lists** in the popup to reload the IMDb Top 250 and the Letterboxd Top 500 into the extension. Leave the popup open until the status line says it finished. Seen marks stay as they are. **Refresh Letterboxd ranks** still reloads only the Letterboxd places. Opening any page of the Letterboxd Top 500 also loads the ranks; the list itself is split across pages, and the extension reads the rest

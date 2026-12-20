@@ -15,16 +15,13 @@
 body {
   margin: 0;
   width: 320px;
-  max-height: 480px;
-  display: flex;
-  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
 }
 
 .header {
-  padding: 12px 14px 8px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -38,55 +35,6 @@ body {
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
-}
-
-.empty {
-  margin: 16px 14px;
-  color: var(--muted);
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 6px 0;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-}
-
-.item:hover {
-  background: var(--surface);
-}
-
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.unhide {
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.unhide:hover {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .footer {

@@ -7,8 +7,6 @@ const {
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
 
-const listEl = document.getElementById("list");
-const emptyEl = document.getElementById("empty");
 const countEl = document.getElementById("count");
 const exportBtn = document.getElementById("export");
 const yearsEl = document.getElementById("years");
@@ -110,49 +108,13 @@ function renderLbStatus(index) {
   syncExport();
 }
 
-function displayTitle(entry) {
-  return entry.title || entry.titleEnglish || "Unknown";
-}
-
 function renderSeen(seen) {
-  const entries = Object.entries(seen).sort((a, b) =>
-    displayTitle(a[1]).localeCompare(displayTitle(b[1]), undefined, { sensitivity: "base" })
-  );
-
-  listEl.replaceChildren();
+  const entries = Object.entries(seen || {});
   seenCount = entries.length;
   const imdbCount = entries.filter(([k]) => /^tt\d+$/.test(k)).length;
   const lbCount = seenCount - imdbCount;
   countEl.textContent = `${seenCount} seen${imdbCount && lbCount ? ` (${imdbCount} IMDb, ${lbCount} LB)` : ""}`;
-  emptyEl.hidden = seenCount > 0;
   syncExport();
-
-  for (const [id, entry] of entries) {
-    const li = document.createElement("li");
-    li.className = "item";
-
-    const name = document.createElement("span");
-    name.className = "title";
-    const yearSuffix = entry.year != null ? ` (${entry.year})` : "";
-    const src = entry.source === "letterboxd" ? " \xb7 LB" : " \xb7 IMDb";
-    name.textContent = `${displayTitle(entry)}${yearSuffix}${src}`;
-    name.title = `${entry.titleEnglish || entry.title || id}${yearSuffix} — ${id}`;
-
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "unhide";
-    btn.textContent = "Unhide";
-    btn.addEventListener("click", () => {
-      loadState().then(({ seenTitles }) => {
-        const next = { ...seenTitles };
-        delete next[id];
-        return saveSeen(next).then(() => renderSeen(next));
-      });
-    });
-
-    li.append(name, btn);
-    listEl.appendChild(li);
-  }
 }
 
 ignoreSeenBtn.addEventListener("click", () => {
@@ -246,7 +208,6 @@ importFile.addEventListener("change", () => {
 document.getElementById("combined").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("combined.html") });
 });
-
 
 function listUpdateText(result) {
   const imdbCount = result?.imdbChart?.films?.length || 0;
