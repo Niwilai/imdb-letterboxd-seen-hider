@@ -43,7 +43,7 @@ Letterboxd titles are always in English, so marking a film there automatically e
 - To restore one film, turn on **Temporarily show seen films**, then click **Seen ✓** next to that film on IMDb or Letterboxd
 - On the English IMDb Top 250, `LB #42` is that film's place on the Letterboxd Top 500. Hover it to see both ranks. `LB —` means the film is not on the Letterboxd list
 - On the Letterboxd Top 500, **IMDb** opens that film's IMDb page. Combined ranking titles and place numbers do the same
-- Use **Update movie lists** in the popup to reload the IMDb Top 250 and the Letterboxd Top 500 into the extension. Leave the popup open until the status line says it finished. Seen marks stay as they are. **Refresh Letterboxd ranks** still reloads only the Letterboxd places. Opening any page of the Letterboxd Top 500 also loads the ranks; the list itself is split across pages, and the extension reads the rest
+- Use **Update movie lists** in the popup to reload the IMDb Top 250 and the Letterboxd Top 500 into the extension. Leave the popup open until the status line says it finished. Seen marks stay as they are. Opening any page of the Letterboxd Top 500 also loads the ranks; the list itself is split across pages, and the extension reads the rest
 - The seen films in the repository are in `seen-films.json`. The extension loads that list when it has no saved marks. Marking or unmarking a film after that stays in the browser. **Export as JSON** writes the current browser list, and **Import from JSON** restores an exported file
 
 Ranks are matched by English title and year, so the IMDb chart needs to be the English page (`imdb.com/chart/top`).

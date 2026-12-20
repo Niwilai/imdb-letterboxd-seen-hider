@@ -1,6 +1,6 @@
 const {
   SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
-  loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex, syncLetterboxdRanks,
+  loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex,
   rankExport, chartExport, parseImportedJson, replaceLetterboxdRanks, loadImdbChart, saveImdbChart,
   updateMovieLists,
 } = SeenHider;
@@ -20,7 +20,6 @@ const filterHint = document.getElementById("filter-hint");
 const lbStatus = document.getElementById("lb-status");
 const listStatus = document.getElementById("list-status");
 const listUpdate = document.getElementById("list-update");
-const lbRefresh = document.getElementById("lb-refresh");
 let seenCount = 0;
 let rankCount = 0;
 let chartCount = 0;
@@ -95,7 +94,7 @@ function renderYears(selected) {
 
 function lbStatusText(index) {
   if (!index?.films?.length) {
-    return "Letterboxd ranks not loaded. Refresh, or open the Top 500 list.";
+    return "Letterboxd ranks not loaded. Use Update movie lists, or open the Top 500 list.";
   }
   const when = new Date(index.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   if (index.complete) return `Letterboxd Top 500 loaded · ${when}`;
@@ -224,7 +223,6 @@ function listUpdateText(result) {
 
 listUpdate.addEventListener("click", () => {
   listUpdate.disabled = true;
-  lbRefresh.disabled = true;
   listStatus.hidden = false;
   listStatus.textContent = "Updating IMDb and Letterboxd lists… Leave this popup open until it finishes.";
   updateMovieLists().then((result) => {
@@ -236,27 +234,6 @@ listUpdate.addEventListener("click", () => {
     listStatus.textContent = "Could not update the movie lists. Leave the popup open and try again.";
   }).finally(() => {
     listUpdate.disabled = false;
-    lbRefresh.disabled = false;
-  });
-});
-
-lbRefresh.addEventListener("click", () => {
-  lbRefresh.disabled = true;
-  lbStatus.textContent = "Loading Letterboxd Top 500…";
-  syncLetterboxdRanks({ force: true }).then((result) => {
-    if (result?.error === "unreachable" && !result.index?.films?.length) {
-      lbStatus.textContent = "Couldn't reach Letterboxd. Open the Top 500 list, then try again.";
-      return;
-    }
-    if (result?.error === "unreachable") {
-      lbStatus.textContent = `${lbStatusText(result.index)} Couldn't refresh just now.`;
-      return;
-    }
-    renderLbStatus(result?.index);
-  }).catch(() => {
-    lbStatus.textContent = "Couldn't reach Letterboxd. Open the Top 500 list, then try again.";
-  }).finally(() => {
-    lbRefresh.disabled = false;
   });
 });
 
