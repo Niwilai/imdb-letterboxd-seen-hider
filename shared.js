@@ -649,6 +649,129 @@ var SeenHider = (() => {
     return "";
   }
 
+  function filmsFromImdbChartHtml(html) {
+    if (!imdbChartHtmlLooksReal(html)) return [];
+    const locale = imdbChartHtmlLocale(html);
+    if (locale && !locale.startsWith("en")) return [];
+    const next = html.match(/<script[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (!next?.[1]) return [];
+    let edges = null;
+    try {
+      edges = JSON.parse(next[1])?.props?.pageProps?.pageData?.chartTitles?.edges;
+    } catch {
+      return [];
+    }
+    return filmsFromImdbChartEdges(edges);
+  }
+
+  function filmsFromImdbChartEdges(edges) {
+    if (!Array.isArray(edges)) return [];
+    const films = [];
+    const seenRank = new Set();
+    const seenTt = new Set();
+    for (const edge of edges) {
+      const node = edge?.node || edge?.item || edge;
+      const tt = ttFromValue(node?.id);
+      const rank = Number(edge?.currentRank);
+      const title = titleFromNode(node);
+      const year = typeof node?.releaseYear?.year === "number" ? node.releaseYear.year : null;
+      if (!tt || !title || !Number.isFinite(rank) || rank < 1 || rank > 250) continue;
+      if (seenRank.has(rank) || seenTt.has(tt)) continue;
+      seenRank.add(rank);
+      seenTt.add(tt);
+      films.push({
+        rank,
+        title,
+        year,
+        tt,
+        poster: posterUrl(imageUrlFromNode(node)),
+      });
+    }
+    films.sort((a, b) => a.rank - b.rank);
+    return films;
+  }
+
+  function fetchImdbChartFilms() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    return fetch("https://caching.graphql.imdb.com/", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "x-imdb-client-name": "imdb-web-next-localized",
+        "x-imdb-user-language": "en-US",
+      },
+      body: JSON.stringify({
+        query: "query Top250 { chartTitles(first: 250, chart: { chartType: TOP_RATED_MOVIES }) { edges { currentRank node { id titleText { text } releaseYear { year } primaryImage { url } } } } }",
+      }),
+      signal: controller.signal,
+    }).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }).then((data) => filmsFromImdbChartEdges(data?.data?.chartTitles?.edges)).finally(() => clearTimeout(timer));
+  }
+
+  function refreshImdbChart() {
+    return fetchImdbChartFilms().catch(() => []).then((films) => {
+      if (films.length >= 100) return films;
+      return readImdbChartHtml().then((html) => filmsFromImdbChartHtml(html));
+    }).then((films) => {
+      if (films.length < 100) {
+        return loadImdbChart().then((chart) => ({ ok: false, chart }));
+      }
+      return saveImdbChart(films).then(() => loadImdbChart()).then((chart) => ({
+        ok: chart.films.length >= 100,
+        chart,
+      }));
+    }).catch(() => loadImdbChart().then((chart) => ({ ok: false, chart })));
+  }
+
+  function keepLetterboxdFilmDetails(films, previousFilms) {
+    const previous = new Map((previousFilms || []).filter((film) => film?.slug).map((film) => [film.slug, film]));
+    return (films || []).map((film) => {
+      const old = film?.slug ? previous.get(film.slug) : null;
+      if (!old) return film;
+      const tt = film.tt || old.tt || null;
+      return {
+        ...film,
+        tt,
+        originalTitle: film.originalTitle || old.originalTitle || null,
+        poster: film.poster || old.poster || "",
+        ttMiss: !tt && old.ttMiss === true,
+      };
+    });
+  }
+
+  function updateMovieLists() {
+    return Promise.all([
+      refreshImdbChart(),
+      loadLetterboxdRanks().then((previous) => syncLetterboxdRanks({ force: true }).then((result) => ({ previous, result }))),
+    ]).then(([imdb, letterboxd]) => {
+      const previous = letterboxd.previous;
+      const result = letterboxd.result || {};
+      const collected = result.index || previous;
+      const letterboxdOk = result.ok === true && !!collected?.films?.length;
+      const finish = (ranks) => Promise.resolve({
+        imdbOk: imdb.ok === true,
+        imdbChart: imdb.chart,
+        letterboxdOk,
+        letterboxdError: result.error || (letterboxdOk ? null : "unreachable"),
+        letterboxdRanks: ranks,
+      });
+      if (!letterboxdOk) return finish(previous);
+      const films = keepLetterboxdFilmDetails(collected.films, previous.films);
+      const changed = films.some((film, i) => (
+        film.tt !== collected.films[i].tt ||
+        film.originalTitle !== collected.films[i].originalTitle ||
+        film.poster !== collected.films[i].poster ||
+        film.ttMiss !== collected.films[i].ttMiss
+      ));
+      if (!changed) return finish(collected);
+      return saveLetterboxdRanks({ updatedAt: collected.updatedAt || Date.now(), films }).then(finish);
+    });
+  }
+
   function titlesFromImdbChartHtml(html) {
     const titles = {};
     if (typeof html !== "string" || !html) return titles;
@@ -1589,6 +1712,9 @@ var SeenHider = (() => {
     fillImdbChartPosters,
     ranksMissingNotablePosters,
     fillLetterboxdNotablePosters,
+    filmsFromImdbChartHtml,
+    refreshImdbChart,
+    updateMovieLists,
     titlesFromImdbChartHtml,
     chartMissingGermanTitles,
     fillImdbChartGermanTitles,

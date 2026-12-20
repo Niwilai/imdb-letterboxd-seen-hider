@@ -2,6 +2,7 @@ const {
   SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY,
   loadState, saveSeen, migrateSeen, parseYearFilter, normalizeRankIndex, syncLetterboxdRanks,
   rankExport, chartExport, parseImportedJson, replaceLetterboxdRanks, loadImdbChart, saveImdbChart,
+  updateMovieLists,
 } = SeenHider;
 const MIN_YEAR = 1888;
 const MAX_YEAR = 2100;
@@ -19,6 +20,8 @@ const yearToInput = document.getElementById("year-to");
 const ignoreSeenBtn = document.getElementById("ignore-seen");
 const filterHint = document.getElementById("filter-hint");
 const lbStatus = document.getElementById("lb-status");
+const listStatus = document.getElementById("list-status");
+const listUpdate = document.getElementById("list-update");
 const lbRefresh = document.getElementById("lb-refresh");
 let seenCount = 0;
 let rankCount = 0;
@@ -242,6 +245,38 @@ importFile.addEventListener("change", () => {
 
 document.getElementById("combined").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("combined.html") });
+});
+
+
+function listUpdateText(result) {
+  const imdbCount = result?.imdbChart?.films?.length || 0;
+  const lbCount = result?.letterboxdRanks?.films?.length || 0;
+  const bits = [];
+  if (result?.imdbOk) bits.push(`IMDb Top 250 updated (${imdbCount})`);
+  else bits.push(imdbCount ? `IMDb chart could not be read, kept ${imdbCount} saved films` : "IMDb chart could not be read");
+  if (result?.letterboxdOk && result.letterboxdRanks?.complete) bits.push(`Letterboxd Top 500 updated (${lbCount})`);
+  else if (result?.letterboxdOk) bits.push(`Letterboxd ranks updated (${lbCount} of 500)`);
+  else bits.push(lbCount ? `Letterboxd could not be read, kept ${lbCount} saved ranks` : "Letterboxd could not be read");
+  if (!result?.letterboxdOk) bits.push("Open the Letterboxd Top 500 and try again if those ranks stayed old");
+  return `${bits.join(". ")}.`;
+}
+
+listUpdate.addEventListener("click", () => {
+  listUpdate.disabled = true;
+  lbRefresh.disabled = true;
+  listStatus.hidden = false;
+  listStatus.textContent = "Updating IMDb and Letterboxd lists… Leave this popup open until it finishes.";
+  updateMovieLists().then((result) => {
+    chartCount = result?.imdbChart?.films?.length || 0;
+    syncExport();
+    renderLbStatus(result?.letterboxdRanks);
+    listStatus.textContent = listUpdateText(result);
+  }).catch(() => {
+    listStatus.textContent = "Could not update the movie lists. Leave the popup open and try again.";
+  }).finally(() => {
+    listUpdate.disabled = false;
+    lbRefresh.disabled = false;
+  });
 });
 
 lbRefresh.addEventListener("click", () => {
