@@ -17,18 +17,6 @@
         <button type="button" role="tab" id="tab-notable" aria-selected="false" aria-controls="table">Notable mentions</button>
       </div>
       <div id="filters" class="filters" hidden>
-        <div class="filter" id="imdb-filter">
-          <span class="filter-label">IMDb</span>
-          <input id="imdb-from" type="number" min="1" max="250" step="1" inputmode="numeric" placeholder="1" aria-label="IMDb place from" />
-          <span class="dash">–</span>
-          <input id="imdb-to" type="number" min="1" max="250" step="1" inputmode="numeric" placeholder="250" aria-label="IMDb place to" />
-        </div>
-        <div class="filter">
-          <span class="filter-label">Letterboxd</span>
-          <input id="lb-from" type="number" min="1" max="501" step="1" inputmode="numeric" placeholder="1" aria-label="Letterboxd place from" />
-          <span class="dash">–</span>
-          <input id="lb-to" type="number" min="1" max="501" step="1" inputmode="numeric" placeholder="501" aria-label="Letterboxd place to" />
-        </div>
         <label class="filter seen-toggle">
           <input id="hide-seen" type="checkbox" checked />
           Hide seen films
@@ -38,7 +26,6 @@
           <button type="button" id="title-en" aria-pressed="true">English</button>
           <button type="button" id="title-de" aria-pressed="false">Deutsch</button>
         </div>
-        <button type="button" id="clear-filters">Clear</button>
       </div>
       <div id="year-filter" class="year-filter" hidden>
         <div class="filter">

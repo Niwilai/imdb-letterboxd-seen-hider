@@ -122,22 +122,6 @@ h1 {
 
 .dash { color: var(--muted); }
 
-#clear-filters {
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-#clear-filters:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .year-filter {
   display: flex;
   flex-wrap: wrap;

@@ -1266,38 +1266,6 @@ var SeenHider = (() => {
       }));
   }
 
-  function rankBound(value) {
-    if (value == null || value === "") return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
-  }
-
-  function filterCombinedRows(rows, bounds) {
-    const filter = bounds || {};
-    let imdbFrom = rankBound(filter.imdbFrom);
-    let imdbTo = rankBound(filter.imdbTo);
-    let lbFrom = rankBound(filter.lbFrom);
-    let lbTo = rankBound(filter.lbTo);
-    if (imdbFrom != null && imdbTo != null && imdbFrom > imdbTo) {
-      const swap = imdbFrom;
-      imdbFrom = imdbTo;
-      imdbTo = swap;
-    }
-    if (lbFrom != null && lbTo != null && lbFrom > lbTo) {
-      const swap = lbFrom;
-      lbFrom = lbTo;
-      lbTo = swap;
-    }
-    return (rows || []).filter((row) => {
-      const lbPlace = row.lbRank == null ? LB_OUTSIDE_RANK : row.lbRank;
-      if (imdbFrom != null && row.imdbRank < imdbFrom) return false;
-      if (imdbTo != null && row.imdbRank > imdbTo) return false;
-      if (lbFrom != null && lbPlace < lbFrom) return false;
-      if (lbTo != null && lbPlace > lbTo) return false;
-      return true;
-    });
-  }
-
   function chartExport(chart) {
     const normalized = normalizeImdbChart(chart);
     return {
@@ -1752,7 +1720,6 @@ var SeenHider = (() => {
     letterboxdFilmUrl,
     combinedByMedian,
     letterboxdNotableMentions,
-    filterCombinedRows,
     upsertLetterboxdRanks,
     syncLetterboxdRanks,
   };

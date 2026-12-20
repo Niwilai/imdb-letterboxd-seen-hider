@@ -1,6 +1,6 @@
 const {
   SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY, IMDB_CHART_KEY, TITLE_LANG_KEY, LB_OUTSIDE_RANK, LB_NOTABLE_LIMIT,
-  loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, letterboxdNotableMentions, filterCombinedRows, matchesSeen,
+  loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, letterboxdNotableMentions, matchesSeen,
   parseYearFilter, yearMatchesFilter,
   chartMissingPosters, fillImdbChartPosters, posterThumb,
   ranksMissingNotablePosters, fillLetterboxdNotablePosters,
@@ -24,16 +24,12 @@ const customYearInput = document.getElementById("custom-year");
 const yearRangeForm = document.getElementById("year-range-form");
 const yearFromInput = document.getElementById("year-from");
 const yearToInput = document.getElementById("year-to");
-const imdbFilterEl = document.getElementById("imdb-filter");
 const tableEl = document.getElementById("table");
 const headEl = document.querySelector("#table thead tr");
 const rowsEl = document.getElementById("rows");
-const boundIds = ["imdb-from", "imdb-to", "lb-from", "lb-to"];
 const hideSeenEl = document.getElementById("hide-seen");
 const titleEnEl = document.getElementById("title-en");
 const titleDeEl = document.getElementById("title-de");
-const lbFromEl = document.getElementById("lb-from");
-const lbToEl = document.getElementById("lb-to");
 let latest = null;
 let titleLang = "en";
 let activeTab = "combined";
@@ -47,33 +43,8 @@ function formatMedian(value) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
-function readBound(id) {
-  const raw = document.getElementById(id).value.trim();
-  if (!raw) return null;
-  const n = Number.parseInt(raw, 10);
-  return Number.isFinite(n) ? n : null;
-}
-
-function currentBounds() {
-  return {
-    imdbFrom: readBound("imdb-from"),
-    imdbTo: readBound("imdb-to"),
-    lbFrom: readBound("lb-from"),
-    lbTo: readBound("lb-to"),
-  };
-}
-
-function boundsActive(bounds) {
-  const keys = activeTab === "notable" ? ["lbFrom", "lbTo"] : ["imdbFrom", "imdbTo", "lbFrom", "lbTo"];
-  return keys.some((key) => bounds[key] != null && Number.isFinite(bounds[key]));
-}
-
 function yearFilterActive() {
   return latest?.yearFilter != null;
-}
-
-function listFilterActive(bounds) {
-  return boundsActive(bounds) || yearFilterActive();
 }
 
 function applyYearFilter(rows) {
@@ -131,15 +102,8 @@ function renderYears(selected) {
   yearToInput.value = isRange(selected) && selected.to != null ? String(selected.to) : "";
 }
 
-function emptyYearMessage(notable) {
-  const bounds = currentBounds();
-  if (yearFilterActive() && !boundsActive(bounds)) return "No films in that year.";
-  if (yearFilterActive()) {
-    return notable
-      ? "No films in that Letterboxd and year range."
-      : "No films in that IMDb, Letterboxd, and year range.";
-  }
-  return notable ? "No films in that Letterboxd range." : "No films in that IMDb and Letterboxd range.";
+function emptyYearMessage() {
+  return yearFilterActive() ? "No films in that year." : "No films in this list.";
 }
 
 function rowIsSeen(row, seenTitles) {
@@ -161,12 +125,6 @@ function syncTitleLangButtons() {
 function syncTabs() {
   tabCombinedEl.setAttribute("aria-selected", activeTab === "combined" ? "true" : "false");
   tabNotableEl.setAttribute("aria-selected", activeTab === "notable" ? "true" : "false");
-  imdbFilterEl.hidden = activeTab === "notable";
-  const lbMax = activeTab === "notable" ? String(LB_NOTABLE_LIMIT) : "501";
-  lbFromEl.max = lbMax;
-  lbToEl.max = lbMax;
-  lbFromEl.placeholder = "1";
-  lbToEl.placeholder = lbMax;
 }
 
 function setTableHead(notable) {
@@ -279,9 +237,9 @@ function showEmpty(message) {
 function renderRows(rows, notable) {
   rowsEl.replaceChildren();
   if (!rows.length) {
-    showEmpty(hideSeenEl.checked && !listFilterActive(currentBounds())
+    showEmpty(hideSeenEl.checked && !yearFilterActive()
       ? "Every film in this list is marked seen."
-      : emptyYearMessage(notable));
+      : emptyYearMessage());
     return;
   }
   emptyEl.hidden = true;
@@ -320,14 +278,12 @@ function renderCombined(chart, ranks, seenTitles) {
   const allRows = combinedByMedian(films, ranks);
   const unseenRows = hideSeenEl.checked ? allRows.filter((row) => !rowIsSeen(row, seenTitles)) : allRows;
   const hiddenSeen = allRows.length - unseenRows.length;
-  const yearRows = applyYearFilter(unseenRows);
-  const bounds = currentBounds();
-  const rows = filterCombinedRows(yearRows, bounds);
+  const rows = applyYearFilter(unseenRows);
   const missing = allRows.filter((row) => row.lbRank == null).length;
   const imdbWhen = formatWhen(chart.updatedAt);
   const lbWhen = formatWhen(ranks.updatedAt);
   const bits = [
-    listFilterActive(bounds) || hiddenSeen ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
+    yearFilterActive() || hiddenSeen ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
     hiddenSeen ? `${hiddenSeen} seen left out` : "",
     yearFilterActive() ? `year ${filterLabel(latest.yearFilter)}` : "",
     missing ? `${missing} counted as Letterboxd #${LB_OUTSIDE_RANK}` : "all of them are on the Letterboxd Top 500",
@@ -335,7 +291,7 @@ function renderCombined(chart, ranks, seenTitles) {
   if (imdbWhen) bits.push(`IMDb chart ${imdbWhen}`);
   if (ranks.films.length) bits.push(`Letterboxd ${ranks.films.length} ranks${lbWhen ? ` · ${lbWhen}` : ""}`);
   else bits.push("Letterboxd ranks not loaded, so every film is counted as #501 and this list still follows IMDb");
-  summaryEl.textContent = `Median of the IMDb place and the Letterboxd place. A film that is not on the Top 500 counts as #${LB_OUTSIDE_RANK}. Leave a box empty for no limit. ${bits.join(" · ")}.`;
+  summaryEl.textContent = `Median of the IMDb place and the Letterboxd place. A film that is not on the Top 500 counts as #${LB_OUTSIDE_RANK}. ${bits.join(" · ")}.`;
   renderRows(rows, false);
 }
 
@@ -349,13 +305,11 @@ function renderNotable(chart, ranks, seenTitles) {
   const allRows = letterboxdNotableMentions(chart.films, ranks, latest?.letterboxdTitlesDe);
   const unseenRows = hideSeenEl.checked ? allRows.filter((row) => !rowIsSeen(row, seenTitles)) : allRows;
   const hiddenSeen = allRows.length - unseenRows.length;
-  const yearRows = applyYearFilter(unseenRows);
-  const bounds = currentBounds();
-  const rows = filterCombinedRows(yearRows, { lbFrom: bounds.lbFrom, lbTo: bounds.lbTo });
+  const rows = applyYearFilter(unseenRows);
   const lbWhen = formatWhen(ranks.updatedAt);
   const topCount = ranks.films.filter((film) => film.rank <= LB_NOTABLE_LIMIT).length;
   const bits = [
-    listFilterActive(bounds) || hiddenSeen ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
+    yearFilterActive() || hiddenSeen ? `Showing ${rows.length} of ${allRows.length}` : `${allRows.length} films`,
     hiddenSeen ? `${hiddenSeen} seen left out` : "",
     yearFilterActive() ? `year ${filterLabel(latest.yearFilter)}` : "",
     `${topCount} Letterboxd Top ${LB_NOTABLE_LIMIT} ranks loaded`,
@@ -367,9 +321,9 @@ function renderNotable(chart, ranks, seenTitles) {
     return;
   }
   if (!rows.length) {
-    showEmpty(hiddenSeen && !listFilterActive(bounds)
+    showEmpty(hiddenSeen && !yearFilterActive()
       ? "Every film in this list is marked seen."
-      : emptyYearMessage(true));
+      : emptyYearMessage());
     return;
   }
   renderRows(rows, true);
@@ -455,21 +409,12 @@ function setActiveTab(tab) {
   else syncTabs();
 }
 
-filtersEl.addEventListener("input", () => {
-  if (latest) render();
-});
-
 hideSeenEl.addEventListener("change", () => {
   chrome.storage.local.set({ [IGNORE_SEEN_KEY]: !hideSeenEl.checked });
   if (latest) {
     latest.ignoreSeen = !hideSeenEl.checked;
     render();
   }
-});
-
-document.getElementById("clear-filters").addEventListener("click", () => {
-  for (const id of boundIds) document.getElementById(id).value = "";
-  if (latest) render();
 });
 
 tabCombinedEl.addEventListener("click", () => { setActiveTab("combined"); });
