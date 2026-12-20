@@ -81,13 +81,38 @@ var SeenHider = (() => {
     return year >= from && year <= to;
   }
 
+  let bundledSeen = null;
+  function loadBundledSeen() {
+    if (bundledSeen) return Promise.resolve(bundledSeen);
+    if (!chrome.runtime?.getURL) return Promise.resolve({});
+    return fetch(chrome.runtime.getURL("seen-films.json")).then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }).then((data) => {
+      const raw = data?.seen && typeof data.seen === "object" && !Array.isArray(data.seen) ? data.seen : data;
+      bundledSeen = migrateSeen(raw);
+      return bundledSeen;
+    }).catch(() => ({}));
+  }
+
   function loadState() {
-    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY]).then((data) => ({
-      seenTitles: migrateSeen(data[SEEN_KEY]),
-      yearFilter: parseYearFilter(data[YEAR_KEY]),
-      ignoreSeen: data[IGNORE_SEEN_KEY] === true,
-      letterboxdRanks: normalizeRankIndex(data[LB_RANKS_KEY]),
-    }));
+    return chrome.storage.local.get([SEEN_KEY, YEAR_KEY, IGNORE_SEEN_KEY, LB_RANKS_KEY]).then((data) => {
+      const state = {
+        yearFilter: parseYearFilter(data[YEAR_KEY]),
+        ignoreSeen: data[IGNORE_SEEN_KEY] === true,
+        letterboxdRanks: normalizeRankIndex(data[LB_RANKS_KEY]),
+      };
+      if (data[SEEN_KEY] != null) {
+        return { ...state, seenTitles: migrateSeen(data[SEEN_KEY]) };
+      }
+      return loadBundledSeen().then((seenTitles) => {
+        if (!Object.keys(seenTitles).length) return { ...state, seenTitles: {} };
+        return chrome.storage.local.set({ [SEEN_KEY]: seenTitles }).then(() => ({
+          ...state,
+          seenTitles,
+        }));
+      });
+    });
   }
 
   function saveSeen(seenTitles) {

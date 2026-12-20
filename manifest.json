@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.1.29",
+  "version": "2.1.30",
   "web_accessible_resources": [
     {
-      "resources": ["imdb-titles-de.json"],
+      "resources": ["imdb-titles-de.json", "seen-films.json"],
       "matches": ["https://www.imdb.com/*"]
     },
     {
-      "resources": ["letterboxd-titles-de.json"],
+      "resources": ["letterboxd-titles-de.json", "seen-films.json"],
       "matches": ["https://letterboxd.com/*", "https://www.letterboxd.com/*"]
     }
   ],

@@ -1,0 +1,1072 @@
+{
+  "seen": {
+    "28-days-later": {
+      "title": "28 Days Later",
+      "titleEnglish": null,
+      "year": 2002,
+      "source": "letterboxd"
+    },
+    "a-quiet-place-2018": {
+      "title": "A Quiet Place",
+      "titleEnglish": null,
+      "year": 2018,
+      "source": "letterboxd"
+    },
+    "american-psycho": {
+      "title": "American Psycho",
+      "titleEnglish": null,
+      "year": 2000,
+      "source": "letterboxd"
+    },
+    "arrival-2016": {
+      "title": "Arrival",
+      "titleEnglish": null,
+      "year": 2016,
+      "source": "letterboxd"
+    },
+    "audition": {
+      "title": "Audition",
+      "titleEnglish": null,
+      "year": 1999,
+      "source": "letterboxd"
+    },
+    "black-swan": {
+      "title": "Black Swan",
+      "titleEnglish": null,
+      "year": 2010,
+      "source": "letterboxd"
+    },
+    "coraline": {
+      "title": "Coraline",
+      "titleEnglish": null,
+      "year": 2009,
+      "source": "letterboxd"
+    },
+    "dont-look-now": {
+      "title": "Don't Look Now",
+      "titleEnglish": null,
+      "year": 1973,
+      "source": "letterboxd"
+    },
+    "everything-everywhere-all-at-once": {
+      "title": "Everything Everywhere All at Once",
+      "titleEnglish": null,
+      "year": 2022,
+      "source": "letterboxd"
+    },
+    "get-out-2017": {
+      "title": "Get Out",
+      "titleEnglish": null,
+      "year": 2017,
+      "source": "letterboxd"
+    },
+    "godzilla-minus-one": {
+      "title": "Godzilla Minus One",
+      "titleEnglish": null,
+      "year": 2023,
+      "source": "letterboxd"
+    },
+    "harry-potter-and-the-prisoner-of-azkaban": {
+      "title": "Harry Potter and the Prisoner of Azkaban",
+      "titleEnglish": null,
+      "year": 2004,
+      "source": "letterboxd"
+    },
+    "hereditary": {
+      "title": "Hereditary",
+      "titleEnglish": null,
+      "year": 2018,
+      "source": "letterboxd"
+    },
+    "i-saw-the-devil": {
+      "title": "I Saw the Devil",
+      "titleEnglish": null,
+      "year": 2010,
+      "source": "letterboxd"
+    },
+    "kill-bill-vol-1": {
+      "title": "Kill Bill: Vol. 1",
+      "titleEnglish": null,
+      "year": 2003,
+      "source": "letterboxd"
+    },
+    "mad-god": {
+      "title": "Mad God",
+      "titleEnglish": null,
+      "year": 2021,
+      "source": "letterboxd"
+    },
+    "midsommar": {
+      "title": "Midsommar",
+      "titleEnglish": null,
+      "year": 2019,
+      "source": "letterboxd"
+    },
+    "monster-2023": {
+      "title": "Monster",
+      "titleEnglish": null,
+      "year": 2023,
+      "source": "letterboxd"
+    },
+    "mother-2009": {
+      "title": "Mother",
+      "titleEnglish": null,
+      "year": 2009,
+      "source": "letterboxd"
+    },
+    "mulholland-drive": {
+      "title": "Mulholland Drive",
+      "titleEnglish": null,
+      "year": 2001,
+      "source": "letterboxd"
+    },
+    "nope": {
+      "title": "Nope",
+      "titleEnglish": null,
+      "year": 2022,
+      "source": "letterboxd"
+    },
+    "raw-2016": {
+      "title": "Raw",
+      "titleEnglish": null,
+      "year": 2016,
+      "source": "letterboxd"
+    },
+    "rec": {
+      "title": "[REC]",
+      "titleEnglish": null,
+      "year": 2007,
+      "source": "letterboxd"
+    },
+    "rosemarys-baby": {
+      "title": "Rosemary's Baby",
+      "titleEnglish": null,
+      "year": 1968,
+      "source": "letterboxd"
+    },
+    "saw": {
+      "title": "Saw",
+      "titleEnglish": null,
+      "year": 2004,
+      "source": "letterboxd"
+    },
+    "se7en": {
+      "title": "Se7en",
+      "titleEnglish": null,
+      "year": 1995,
+      "source": "letterboxd"
+    },
+    "star-wars": {
+      "title": "Star Wars",
+      "titleEnglish": null,
+      "year": 1977,
+      "source": "letterboxd"
+    },
+    "the-conjuring": {
+      "title": "The Conjuring",
+      "titleEnglish": null,
+      "year": 2013,
+      "source": "letterboxd"
+    },
+    "the-host": {
+      "title": "The Host",
+      "titleEnglish": null,
+      "year": 2006,
+      "source": "letterboxd"
+    },
+    "the-lighthouse-2019": {
+      "title": "The Lighthouse",
+      "titleEnglish": null,
+      "year": 2019,
+      "source": "letterboxd"
+    },
+    "the-night-of-the-hunter": {
+      "title": "The Night of the Hunter",
+      "titleEnglish": null,
+      "year": 1955,
+      "source": "letterboxd"
+    },
+    "the-others": {
+      "title": "The Others",
+      "titleEnglish": null,
+      "year": 2001,
+      "source": "letterboxd"
+    },
+    "the-seventh-seal": {
+      "title": "The Seventh Seal",
+      "titleEnglish": null,
+      "year": 1957,
+      "source": "letterboxd"
+    },
+    "the-substance": {
+      "title": "The Substance",
+      "titleEnglish": null,
+      "year": 2024,
+      "source": "letterboxd"
+    },
+    "the-wailing": {
+      "title": "The Wailing",
+      "titleEnglish": null,
+      "year": 2016,
+      "source": "letterboxd"
+    },
+    "the-wicker-man": {
+      "title": "The Wicker Man",
+      "titleEnglish": null,
+      "year": 1973,
+      "source": "letterboxd"
+    },
+    "the-witch-2015": {
+      "title": "The Witch",
+      "titleEnglish": null,
+      "year": 2015,
+      "source": "letterboxd"
+    },
+    "thirst-2009": {
+      "title": "Thirst",
+      "titleEnglish": null,
+      "year": 2009,
+      "source": "letterboxd"
+    },
+    "tt0040897": {
+      "title": "The Treasure of the Sierra Madre",
+      "titleEnglish": "The Treasure of the Sierra Madre",
+      "year": 1948,
+      "source": "imdb"
+    },
+    "tt0047396": {
+      "title": "Rear Window",
+      "titleEnglish": "Rear Window",
+      "year": 1954,
+      "source": "imdb"
+    },
+    "tt0050083": {
+      "title": "12 Angry Men",
+      "titleEnglish": "12 Angry Men",
+      "year": 1957,
+      "source": "imdb"
+    },
+    "tt0050976": {
+      "title": "Das siebente Siegel",
+      "titleEnglish": "The Seventh Seal",
+      "year": 1957,
+      "source": "imdb"
+    },
+    "tt0054215": {
+      "title": "Psycho",
+      "titleEnglish": "Psycho",
+      "year": 1960,
+      "source": "imdb"
+    },
+    "tt0056592": {
+      "title": "To Kill a Mockingbird",
+      "titleEnglish": "To Kill a Mockingbird",
+      "year": 1962,
+      "source": "imdb"
+    },
+    "tt0060196": {
+      "title": "The Good, the Bad and the Ugly",
+      "titleEnglish": "The Good, the Bad and the Ugly",
+      "year": 1966,
+      "source": "imdb"
+    },
+    "tt0062622": {
+      "title": "2001: A Space Odyssey",
+      "titleEnglish": "2001: A Space Odyssey",
+      "year": 1968,
+      "source": "imdb"
+    },
+    "tt0064116": {
+      "title": "Spiel mir das Lied vom Tod",
+      "titleEnglish": null,
+      "year": 1968,
+      "source": "imdb"
+    },
+    "tt0066921": {
+      "title": "A Clockwork Orange",
+      "titleEnglish": "A Clockwork Orange",
+      "year": 1971,
+      "source": "imdb"
+    },
+    "tt0068646": {
+      "title": "The Godfather",
+      "titleEnglish": "The Godfather",
+      "year": 1972,
+      "source": "imdb"
+    },
+    "tt0070047": {
+      "title": "The Exorcist",
+      "titleEnglish": "The Exorcist",
+      "year": 1973,
+      "source": "imdb"
+    },
+    "tt0071853": {
+      "title": "Monty Python and the Holy Grail",
+      "titleEnglish": "Monty Python and the Holy Grail",
+      "year": 1975,
+      "source": "imdb"
+    },
+    "tt0073195": {
+      "title": "Jaws",
+      "titleEnglish": "Jaws",
+      "year": 1975,
+      "source": "imdb"
+    },
+    "tt0075314": {
+      "title": "Taxi Driver",
+      "titleEnglish": "Taxi Driver",
+      "year": 1976,
+      "source": "imdb"
+    },
+    "tt0076759": {
+      "title": "Star Wars: Episode IV – A New Hope",
+      "titleEnglish": "Star Wars: Episode IV - A New Hope",
+      "year": 1977,
+      "source": "imdb"
+    },
+    "tt0078748": {
+      "title": "Alien",
+      "titleEnglish": "Alien",
+      "year": 1979,
+      "source": "imdb"
+    },
+    "tt0080684": {
+      "title": "Star Wars: Episode V – The Empire Strikes Back",
+      "titleEnglish": "Star Wars: Episode V - The Empire Strikes Back",
+      "year": 1980,
+      "source": "imdb"
+    },
+    "tt0081505": {
+      "title": "The Shining",
+      "titleEnglish": "The Shining",
+      "year": 1980,
+      "source": "imdb"
+    },
+    "tt0083658": {
+      "title": "Blade Runner",
+      "titleEnglish": "Blade Runner",
+      "year": 1982,
+      "source": "imdb"
+    },
+    "tt0084787": {
+      "title": "The Thing",
+      "titleEnglish": "The Thing",
+      "year": 1982,
+      "source": "imdb"
+    },
+    "tt0086190": {
+      "title": "Star Wars: Episode VI – Return of the Jedi",
+      "titleEnglish": "Star Wars: Episode VI - Return of the Jedi",
+      "year": 1983,
+      "source": "imdb"
+    },
+    "tt0086250": {
+      "title": "Scarface",
+      "titleEnglish": "Scarface",
+      "year": 1983,
+      "source": "imdb"
+    },
+    "tt0088247": {
+      "title": "The Terminator",
+      "titleEnglish": "The Terminator",
+      "year": 1984,
+      "source": "imdb"
+    },
+    "tt0088763": {
+      "title": "Back to the Future",
+      "titleEnglish": "Back to the Future",
+      "year": 1985,
+      "source": "imdb"
+    },
+    "tt0090605": {
+      "title": "Aliens",
+      "titleEnglish": "Aliens",
+      "year": 1986,
+      "source": "imdb"
+    },
+    "tt0092005": {
+      "title": "Stand by Me",
+      "titleEnglish": "Stand by Me",
+      "year": 1986,
+      "source": "imdb"
+    },
+    "tt0093058": {
+      "title": "Full Metal Jacket",
+      "titleEnglish": "Full Metal Jacket",
+      "year": 1987,
+      "source": "imdb"
+    },
+    "tt0095016": {
+      "title": "Die Hard",
+      "titleEnglish": "Die Hard",
+      "year": 1988,
+      "source": "imdb"
+    },
+    "tt0095327": {
+      "title": "Grave of the Fireflies",
+      "titleEnglish": "Grave of the Fireflies",
+      "year": 1988,
+      "source": "imdb"
+    },
+    "tt0096283": {
+      "title": "My Neighbor Totoro",
+      "titleEnglish": "My Neighbor Totoro",
+      "year": 1988,
+      "source": "imdb"
+    },
+    "tt0099685": {
+      "title": "GoodFellas - Drei Jahrzehnte in der Mafia",
+      "titleEnglish": "GoodFellas",
+      "year": 1990,
+      "source": "imdb"
+    },
+    "tt0102926": {
+      "title": "The Silence of the Lambs",
+      "titleEnglish": "The Silence of the Lambs",
+      "year": 1991,
+      "source": "imdb"
+    },
+    "tt0103064": {
+      "title": "Terminator 2: Judgment Day",
+      "titleEnglish": "Terminator 2: Judgment Day",
+      "year": 1991,
+      "source": "imdb"
+    },
+    "tt0105236": {
+      "title": "Reservoir Dogs",
+      "titleEnglish": "Reservoir Dogs",
+      "year": 1992,
+      "source": "imdb"
+    },
+    "tt0107290": {
+      "title": "Jurassic Park",
+      "titleEnglish": "Jurassic Park",
+      "year": 1993,
+      "source": "imdb"
+    },
+    "tt0108052": {
+      "title": "Schindler's List",
+      "titleEnglish": "Schindler's List",
+      "year": 1993,
+      "source": "imdb"
+    },
+    "tt0109830": {
+      "title": "Forrest Gump",
+      "titleEnglish": "Forrest Gump",
+      "year": 1994,
+      "source": "imdb"
+    },
+    "tt0110413": {
+      "title": "Léon: The Professional",
+      "titleEnglish": "Léon: The Professional",
+      "year": 1994,
+      "source": "imdb"
+    },
+    "tt0110912": {
+      "title": "Pulp Fiction",
+      "titleEnglish": "Pulp Fiction",
+      "year": 1994,
+      "source": "imdb"
+    },
+    "tt0111161": {
+      "title": "The Shawshank Redemption",
+      "titleEnglish": "The Shawshank Redemption",
+      "year": 1994,
+      "source": "imdb"
+    },
+    "tt0112573": {
+      "title": "Braveheart",
+      "titleEnglish": "Braveheart",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0113247": {
+      "title": "La Haine",
+      "titleEnglish": "La haine",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0113277": {
+      "title": "Heat",
+      "titleEnglish": "Heat",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0114369": {
+      "title": "Seven",
+      "titleEnglish": "Seven",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0114709": {
+      "title": "Toy Story",
+      "titleEnglish": "Toy Story",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0114814": {
+      "title": "Die üblichen Verdächtigen",
+      "titleEnglish": "The Usual Suspects",
+      "year": 1995,
+      "source": "imdb"
+    },
+    "tt0116282": {
+      "title": "Fargo",
+      "titleEnglish": "Fargo",
+      "year": 1996,
+      "source": "imdb"
+    },
+    "tt0118715": {
+      "title": "The Big Lebowski",
+      "titleEnglish": "The Big Lebowski",
+      "year": 1998,
+      "source": "imdb"
+    },
+    "tt0119217": {
+      "title": "Good Will Hunting: Der gute Will Hunting",
+      "titleEnglish": null,
+      "year": 1997,
+      "source": "imdb"
+    },
+    "tt0119698": {
+      "title": "Princess Mononoke",
+      "titleEnglish": "Princess Mononoke",
+      "year": 1997,
+      "source": "imdb"
+    },
+    "tt0120382": {
+      "title": "The Truman Show",
+      "titleEnglish": "The Truman Show",
+      "year": 1998,
+      "source": "imdb"
+    },
+    "tt0120586": {
+      "title": "American History X",
+      "titleEnglish": "American History X",
+      "year": 1998,
+      "source": "imdb"
+    },
+    "tt0120689": {
+      "title": "The Green Mile",
+      "titleEnglish": "The Green Mile",
+      "year": 1999,
+      "source": "imdb"
+    },
+    "tt0120737": {
+      "title": "The Lord of the Rings: The Fellowship of the Ring",
+      "titleEnglish": "The Lord of the Rings: The Fellowship of the Ring",
+      "year": 2001,
+      "source": "imdb"
+    },
+    "tt0120815": {
+      "title": "Saving Private Ryan",
+      "titleEnglish": "Saving Private Ryan",
+      "year": 1998,
+      "source": "imdb"
+    },
+    "tt0133093": {
+      "title": "The Matrix",
+      "titleEnglish": "The Matrix",
+      "year": 1999,
+      "source": "imdb"
+    },
+    "tt0137523": {
+      "title": "Fight Club",
+      "titleEnglish": "Fight Club",
+      "year": 1999,
+      "source": "imdb"
+    },
+    "tt0167260": {
+      "title": "The Lord of the Rings: The Return of the King",
+      "titleEnglish": "The Lord of the Rings: The Return of the King",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0167261": {
+      "title": "The Lord of the Rings: The Two Towers",
+      "titleEnglish": "The Lord of the Rings: The Two Towers",
+      "year": 2002,
+      "source": "imdb"
+    },
+    "tt0167404": {
+      "title": "The Sixth Sense",
+      "titleEnglish": "The Sixth Sense",
+      "year": 1999,
+      "source": "imdb"
+    },
+    "tt0169547": {
+      "title": "American Beauty",
+      "titleEnglish": "American Beauty",
+      "year": 1999,
+      "source": "imdb"
+    },
+    "tt0172495": {
+      "title": "Gladiator",
+      "titleEnglish": "Gladiator",
+      "year": 2000,
+      "source": "imdb"
+    },
+    "tt0180093": {
+      "title": "Requiem for a Dream",
+      "titleEnglish": "Requiem for a Dream",
+      "year": 2000,
+      "source": "imdb"
+    },
+    "tt0198781": {
+      "title": "Monsters, Inc.",
+      "titleEnglish": "Monsters, Inc.",
+      "year": 2001,
+      "source": "imdb"
+    },
+    "tt0209144": {
+      "title": "Memento",
+      "titleEnglish": "Memento",
+      "year": 2000,
+      "source": "imdb"
+    },
+    "tt0211915": {
+      "title": "Amélie",
+      "titleEnglish": "Amélie",
+      "year": 2001,
+      "source": "imdb"
+    },
+    "tt0245429": {
+      "title": "Spirited Away",
+      "titleEnglish": "Spirited Away",
+      "year": 2001,
+      "source": "imdb"
+    },
+    "tt0253474": {
+      "title": "The Pianist",
+      "titleEnglish": "The Pianist",
+      "year": 2002,
+      "source": "imdb"
+    },
+    "tt0264464": {
+      "title": "Catch Me If You Can",
+      "titleEnglish": "Catch Me If You Can",
+      "year": 2002,
+      "source": "imdb"
+    },
+    "tt0266543": {
+      "title": "Finding Nemo",
+      "titleEnglish": "Finding Nemo",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0266697": {
+      "title": "Kill Bill: Volume 1",
+      "titleEnglish": "Kill Bill: Vol. 1",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0268978": {
+      "title": "A Beautiful Mind",
+      "titleEnglish": "A Beautiful Mind",
+      "year": 2001,
+      "source": "imdb"
+    },
+    "tt0317248": {
+      "title": "City of God",
+      "titleEnglish": "City of God",
+      "year": 2002,
+      "source": "imdb"
+    },
+    "tt0317705": {
+      "title": "The Incredibles",
+      "titleEnglish": "The Incredibles",
+      "year": 2004,
+      "source": "imdb"
+    },
+    "tt0325980": {
+      "title": "Pirates of the Caribbean: The Curse of the Black Pearl",
+      "titleEnglish": "Pirates of the Caribbean: The Curse of the Black Pearl",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0338013": {
+      "title": "Eternal Sunshine of the Spotless Mind",
+      "titleEnglish": "Eternal Sunshine of the Spotless Mind",
+      "year": 2004,
+      "source": "imdb"
+    },
+    "tt0347149": {
+      "title": "Howl's Moving Castle",
+      "titleEnglish": "Howl's Moving Castle",
+      "year": 2004,
+      "source": "imdb"
+    },
+    "tt0353969": {
+      "title": "Memories of Murder",
+      "titleEnglish": "Memories of Murder",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0361748": {
+      "title": "Inglourious Basterds",
+      "titleEnglish": "Inglourious Basterds",
+      "year": 2009,
+      "source": "imdb"
+    },
+    "tt0364569": {
+      "title": "Oldboy",
+      "titleEnglish": "Oldboy",
+      "year": 2003,
+      "source": "imdb"
+    },
+    "tt0372784": {
+      "title": "Batman Begins",
+      "titleEnglish": "Batman Begins",
+      "year": 2005,
+      "source": "imdb"
+    },
+    "tt0382932": {
+      "title": "Ratatouille",
+      "titleEnglish": "Ratatouille",
+      "year": 2007,
+      "source": "imdb"
+    },
+    "tt0395169": {
+      "title": "Hotel Rwanda",
+      "titleEnglish": "Hotel Rwanda",
+      "year": 2004,
+      "source": "imdb"
+    },
+    "tt0405094": {
+      "title": "The Lives of Others",
+      "titleEnglish": "The Lives of Others",
+      "year": 2006,
+      "source": "imdb"
+    },
+    "tt0407887": {
+      "title": "The Departed",
+      "titleEnglish": "The Departed",
+      "year": 2006,
+      "source": "imdb"
+    },
+    "tt0434409": {
+      "title": "V for Vendetta",
+      "titleEnglish": "V for Vendetta",
+      "year": 2005,
+      "source": "imdb"
+    },
+    "tt0457430": {
+      "title": "Pan's Labyrinth",
+      "titleEnglish": "Pan's Labyrinth",
+      "year": 2006,
+      "source": "imdb"
+    },
+    "tt0468569": {
+      "title": "The Dark Knight",
+      "titleEnglish": "The Dark Knight",
+      "year": 2008,
+      "source": "imdb"
+    },
+    "tt0469494": {
+      "title": "There Will Be Blood",
+      "titleEnglish": "There Will Be Blood",
+      "year": 2007,
+      "source": "imdb"
+    },
+    "tt0477348": {
+      "title": "No Country for Old Men",
+      "titleEnglish": "No Country for Old Men",
+      "year": 2007,
+      "source": "imdb"
+    },
+    "tt0482571": {
+      "title": "The Prestige",
+      "titleEnglish": "The Prestige",
+      "year": 2006,
+      "source": "imdb"
+    },
+    "tt0816692": {
+      "title": "Interstellar",
+      "titleEnglish": "Interstellar",
+      "year": 2014,
+      "source": "imdb"
+    },
+    "tt0892769": {
+      "title": "How to Train Your Dragon",
+      "titleEnglish": "How to Train Your Dragon",
+      "year": 2010,
+      "source": "imdb"
+    },
+    "tt0903747": {
+      "title": "Breaking Bad",
+      "titleEnglish": "Breaking Bad",
+      "year": 2008,
+      "source": "imdb"
+    },
+    "tt0910970": {
+      "title": "WALL-E",
+      "titleEnglish": "WALL·E",
+      "year": 2008,
+      "source": "imdb"
+    },
+    "tt0978762": {
+      "title": "Mary and Max",
+      "titleEnglish": "Mary and Max",
+      "year": 2009,
+      "source": "imdb"
+    },
+    "tt0993846": {
+      "title": "The Wolf of Wall Street",
+      "titleEnglish": "The Wolf of Wall Street",
+      "year": 2013,
+      "source": "imdb"
+    },
+    "tt1028532": {
+      "title": "Hachi: A Dog's Tale",
+      "titleEnglish": "Hachi: A Dog's Tale",
+      "year": 2009,
+      "source": "imdb"
+    },
+    "tt1049413": {
+      "title": "Up",
+      "titleEnglish": "Up",
+      "year": 2009,
+      "source": "imdb"
+    },
+    "tt1130884": {
+      "title": "Shutter Island",
+      "titleEnglish": "Shutter Island",
+      "year": 2010,
+      "source": "imdb"
+    },
+    "tt1201607": {
+      "title": "Harry Potter and the Deathly Hallows – Part 2",
+      "titleEnglish": "Harry Potter and the Deathly Hallows: Part 2",
+      "year": 2011,
+      "source": "imdb"
+    },
+    "tt12042730": {
+      "title": "Project Hail Mary",
+      "titleEnglish": "Project Hail Mary",
+      "year": 2026,
+      "source": "imdb"
+    },
+    "tt1205489": {
+      "title": "Gran Torino",
+      "titleEnglish": "Gran Torino",
+      "year": 2008,
+      "source": "imdb"
+    },
+    "tt1255953": {
+      "title": "Incendies",
+      "titleEnglish": "Incendies",
+      "year": 2010,
+      "source": "imdb"
+    },
+    "tt1345836": {
+      "title": "The Dark Knight Rises",
+      "titleEnglish": "The Dark Knight Rises",
+      "year": 2012,
+      "source": "imdb"
+    },
+    "tt1375666": {
+      "title": "Inception",
+      "titleEnglish": "Inception",
+      "year": 2010,
+      "source": "imdb"
+    },
+    "tt1392190": {
+      "title": "Mad Max: Fury Road",
+      "titleEnglish": "Mad Max: Fury Road",
+      "year": 2015,
+      "source": "imdb"
+    },
+    "tt1392214": {
+      "title": "Prisoners",
+      "titleEnglish": "Prisoners",
+      "year": 2013,
+      "source": "imdb"
+    },
+    "tt15239678": {
+      "title": "Dune: Part Two",
+      "titleEnglish": "Dune: Part Two",
+      "year": 2024,
+      "source": "imdb"
+    },
+    "tt15398776": {
+      "title": "Oppenheimer",
+      "titleEnglish": "Oppenheimer",
+      "year": 2023,
+      "source": "imdb"
+    },
+    "tt1675434": {
+      "title": "The Intouchables",
+      "titleEnglish": "The Intouchables",
+      "year": 2011,
+      "source": "imdb"
+    },
+    "tt1745960": {
+      "title": "Top Gun: Maverick",
+      "titleEnglish": "Top Gun: Maverick",
+      "year": 2022,
+      "source": "imdb"
+    },
+    "tt1853728": {
+      "title": "Django Unchained",
+      "titleEnglish": "Django Unchained",
+      "year": 2012,
+      "source": "imdb"
+    },
+    "tt2024544": {
+      "title": "12 Years a Slave",
+      "titleEnglish": "12 Years a Slave",
+      "year": 2013,
+      "source": "imdb"
+    },
+    "tt2096673": {
+      "title": "Inside Out",
+      "titleEnglish": "Inside Out",
+      "year": 2015,
+      "source": "imdb"
+    },
+    "tt2106476": {
+      "title": "The Hunt",
+      "titleEnglish": "The Hunt",
+      "year": 2012,
+      "source": "imdb"
+    },
+    "tt2119532": {
+      "title": "Hacksaw Ridge",
+      "titleEnglish": "Hacksaw Ridge",
+      "year": 2016,
+      "source": "imdb"
+    },
+    "tt2267998": {
+      "title": "Gone Girl",
+      "titleEnglish": "Gone Girl",
+      "year": 2014,
+      "source": "imdb"
+    },
+    "tt2278388": {
+      "title": "The Grand Budapest Hotel",
+      "titleEnglish": "The Grand Budapest Hotel",
+      "year": 2014,
+      "source": "imdb"
+    },
+    "tt2582802": {
+      "title": "Whiplash",
+      "titleEnglish": "Whiplash",
+      "year": 2014,
+      "source": "imdb"
+    },
+    "tt3011894": {
+      "title": "Wild Tales",
+      "titleEnglish": "Wild Tales",
+      "year": 2014,
+      "source": "imdb"
+    },
+    "tt3170832": {
+      "title": "Room",
+      "titleEnglish": "Room",
+      "year": 2015,
+      "source": "imdb"
+    },
+    "tt3315342": {
+      "title": "Logan",
+      "titleEnglish": "Logan",
+      "year": 2017,
+      "source": "imdb"
+    },
+    "tt33764258": {
+      "title": "The Odyssey",
+      "titleEnglish": "The Odyssey",
+      "year": 2026,
+      "source": "imdb"
+    },
+    "tt4016934": {
+      "title": "The Handmaiden",
+      "titleEnglish": "The Handmaiden",
+      "year": 2016,
+      "source": "imdb"
+    },
+    "tt4154756": {
+      "title": "Avengers: Infinity War",
+      "titleEnglish": "Avengers: Infinity War",
+      "year": 2018,
+      "source": "imdb"
+    },
+    "tt4154796": {
+      "title": "Avengers: Endgame",
+      "titleEnglish": "Avengers: Endgame",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt4633694": {
+      "title": "Spider-Man: Into the Spider-Verse",
+      "titleEnglish": "Spider-Man: Into the Spider-Verse",
+      "year": 2018,
+      "source": "imdb"
+    },
+    "tt4729430": {
+      "title": "Klaus",
+      "titleEnglish": "Klaus",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt5027774": {
+      "title": "Three Billboards Outside Ebbing, Missouri",
+      "titleEnglish": "Three Billboards Outside Ebbing, Missouri",
+      "year": 2017,
+      "source": "imdb"
+    },
+    "tt5311514": {
+      "title": "Your Name",
+      "titleEnglish": "Your Name.",
+      "year": 2016,
+      "source": "imdb"
+    },
+    "tt6019206": {
+      "title": "Kill Bill: The Whole Bloody Affair",
+      "titleEnglish": "Kill Bill: The Whole Bloody Affair",
+      "year": 2004,
+      "source": "imdb"
+    },
+    "tt6751668": {
+      "title": "Parasite",
+      "titleEnglish": "Parasite",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt7286456": {
+      "title": "Joker",
+      "titleEnglish": "Joker",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt7366338": {
+      "title": "Chernobyl",
+      "titleEnglish": "Chernobyl",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt8267604": {
+      "title": "Capernaum",
+      "titleEnglish": "Capernaum",
+      "year": 2018,
+      "source": "imdb"
+    },
+    "tt8579674": {
+      "title": "1917",
+      "titleEnglish": "1917",
+      "year": 2019,
+      "source": "imdb"
+    },
+    "tt9362722": {
+      "title": "Spider-Man: Across the Spider-Verse",
+      "titleEnglish": "Spider-Man: Across the Spider-Verse",
+      "year": 2023,
+      "source": "imdb"
+    },
+    "us-2019": {
+      "title": "Us",
+      "titleEnglish": null,
+      "year": 2019,
+      "source": "letterboxd"
+    }
+  }
+}
