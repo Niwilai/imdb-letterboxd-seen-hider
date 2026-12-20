@@ -3,6 +3,7 @@ const {
   loadState, loadImdbChart, loadLetterboxdRanks, combinedByMedian, letterboxdNotableMentions, filterCombinedRows, matchesSeen,
   parseYearFilter, yearMatchesFilter,
   chartMissingPosters, fillImdbChartPosters, posterThumb,
+  ranksMissingNotablePosters, fillLetterboxdNotablePosters,
   chartMissingGermanTitles, fillImdbChartGermanTitles,
   loadTitleLang, saveTitleLang, loadBundledLetterboxdGermanTitles,
   imdbTitleUrl, letterboxdFilmUrl,
@@ -412,6 +413,18 @@ function fillMissingChartData(chart) {
   });
 }
 
+function fillMissingNotablePosters() {
+  if (!latest || !ranksMissingNotablePosters(latest.ranks, latest.letterboxdTitlesDe)) return Promise.resolve();
+  summaryEl.textContent = `${summaryEl.textContent} Loading covers…`;
+  return fillLetterboxdNotablePosters().then(() => loadLetterboxdRanks()).then((filled) => {
+    if (!latest) return;
+    latest.ranks = filled;
+    render();
+  }).catch(() => {
+    if (latest) render();
+  });
+}
+
 function load() {
   return Promise.all([
     loadImdbChart(),
@@ -432,7 +445,7 @@ function load() {
     titleLang = lang;
     syncTitleLangButtons();
     render();
-    return fillMissingChartData(chart);
+    return fillMissingChartData(chart).then(() => fillMissingNotablePosters());
   });
 }
 

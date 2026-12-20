@@ -537,6 +537,24 @@ var SeenHider = (() => {
     return `https://letterboxd.com/film/${encodeURIComponent(slug)}/image-150/`;
   }
 
+  function usablePoster(value) {
+    const href = posterUrl(value);
+    if (!href) return "";
+    try {
+      const url = new URL(href);
+      if (/(^|\.)letterboxd\.com$/i.test(url.hostname) && /\/image-\d+\/?$/.test(url.pathname)) return "";
+    } catch {
+      return "";
+    }
+    return href;
+  }
+
+  function posterFromImdbSuggestion(data, tt) {
+    const rows = Array.isArray(data?.d) ? data.d : [];
+    const hit = rows.find((row) => row && row.id === tt);
+    return usablePoster(hit?.i?.imageUrl);
+  }
+
   function posterThumb(value) {
     const href = posterUrl(value);
     if (!href) return "";
@@ -776,7 +794,7 @@ var SeenHider = (() => {
   let bundledLetterboxdGermanTitles = null;
   function loadBundledLetterboxdGermanTitles() {
     if (bundledLetterboxdGermanTitles) return Promise.resolve(bundledLetterboxdGermanTitles);
-    if (!chrome.runtime?.getURL) return Promise.resolve({ bySlug: {}, byTt: {}, ttBySlug: {} });
+    if (!chrome.runtime?.getURL) return Promise.resolve({ bySlug: {}, byTt: {}, ttBySlug: {}, posterByTt: {}, posterBySlug: {} });
     return fetch(chrome.runtime.getURL("letterboxd-titles-de.json")).then((response) => {
       if (!response.ok) throw new Error(String(response.status));
       return response.json();
@@ -784,15 +802,25 @@ var SeenHider = (() => {
       const bySlug = data?.bySlug && typeof data.bySlug === "object" && !Array.isArray(data.bySlug) ? data.bySlug : {};
       const byTt = data?.byTt && typeof data.byTt === "object" && !Array.isArray(data.byTt) ? data.byTt : {};
       const ttBySlug = data?.ttBySlug && typeof data.ttBySlug === "object" && !Array.isArray(data.ttBySlug) ? data.ttBySlug : {};
-      bundledLetterboxdGermanTitles = { bySlug, byTt, ttBySlug };
+      const posterByTt = data?.posterByTt && typeof data.posterByTt === "object" && !Array.isArray(data.posterByTt) ? data.posterByTt : {};
+      const posterBySlug = data?.posterBySlug && typeof data.posterBySlug === "object" && !Array.isArray(data.posterBySlug) ? data.posterBySlug : {};
+      bundledLetterboxdGermanTitles = { bySlug, byTt, ttBySlug, posterByTt, posterBySlug };
       return bundledLetterboxdGermanTitles;
-    }).catch(() => ({ bySlug: {}, byTt: {}, ttBySlug: {} }));
+    }).catch(() => ({ bySlug: {}, byTt: {}, ttBySlug: {}, posterByTt: {}, posterBySlug: {} }));
   }
 
   function letterboxdTt(film, titles) {
     if (typeof film?.tt === "string" && /^tt\d+$/.test(film.tt)) return film.tt;
     const mapped = film?.slug && typeof titles?.ttBySlug?.[film.slug] === "string" ? titles.ttBySlug[film.slug] : "";
     return /^tt\d+$/.test(mapped) ? mapped : "";
+  }
+
+  function letterboxdBundledPoster(film, titles) {
+    const tt = letterboxdTt(film, titles);
+    const fromTt = tt && typeof titles?.posterByTt?.[tt] === "string" ? titles.posterByTt[tt] : "";
+    if (usablePoster(fromTt)) return usablePoster(fromTt);
+    const fromSlug = film?.slug && typeof titles?.posterBySlug?.[film.slug] === "string" ? titles.posterBySlug[film.slug] : "";
+    return usablePoster(fromSlug);
   }
 
   function imdbTitleUrl(tt) {
@@ -973,6 +1001,54 @@ var SeenHider = (() => {
     return posterFill;
   }
 
+  function ranksMissingNotablePosters(rankIndex, germanTitles) {
+    const ranks = rankIndex?.films ? normalizeRankIndex(rankIndex) : normalizeRankIndex({ films: rankIndex || [] });
+    return ranks.films.some((film) => (
+      film.rank >= 1 && film.rank <= LB_NOTABLE_LIMIT && !usablePoster(film.poster) && !!letterboxdTt(film, germanTitles)
+    ));
+  }
+
+  function fetchImdbSuggestionPoster(tt) {
+    if (!/^tt\d+$/.test(tt)) return Promise.resolve("");
+    return fetch(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(tt)}.json`).then((response) => {
+      if (!response.ok) return "";
+      return response.json().then((data) => posterFromImdbSuggestion(data, tt));
+    }).catch(() => "");
+  }
+
+  let notablePosterFill = null;
+  function fillLetterboxdNotablePosters() {
+    if (notablePosterFill) return notablePosterFill;
+    notablePosterFill = Promise.all([
+      loadLetterboxdRanks(),
+      loadBundledLetterboxdGermanTitles(),
+    ]).then(async ([ranks, titles]) => {
+      const missing = ranks.films.filter((film) => (
+        film.rank >= 1 && film.rank <= LB_NOTABLE_LIMIT && film.slug && !usablePoster(film.poster) && letterboxdTt(film, titles)
+      ));
+      if (!missing.length) return ranks;
+      const posters = new Map();
+      let nextIndex = 0;
+      async function worker() {
+        while (nextIndex < missing.length) {
+          const film = missing[nextIndex];
+          nextIndex += 1;
+          const poster = await fetchImdbSuggestionPoster(letterboxdTt(film, titles));
+          if (poster) posters.set(film.slug, poster);
+        }
+      }
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      if (!posters.size) return ranks;
+      const next = ranks.films.map((film) => (
+        posters.has(film.slug) ? { ...film, poster: posters.get(film.slug) } : film
+      ));
+      return commitLetterboxdRanks(next, false);
+    }).finally(() => {
+      notablePosterFill = null;
+    });
+    return notablePosterFill;
+  }
+
   let germanTitleFill = null;
   function fillImdbChartGermanTitles() {
     if (germanTitleFill) return germanTitleFill;
@@ -1037,7 +1113,7 @@ var SeenHider = (() => {
         title: film.title,
         titleDe: letterboxdGermanTitle(film, germanTitles),
         year: film.year,
-        poster: film.poster || letterboxdPosterUrl(film.slug),
+        poster: usablePoster(film.poster) || letterboxdBundledPoster(film, germanTitles),
         lbRank: film.rank,
       }));
   }
@@ -1505,10 +1581,14 @@ var SeenHider = (() => {
     saveImdbChart,
     posterUrl,
     letterboxdPosterUrl,
+    usablePoster,
+    posterFromImdbSuggestion,
     posterThumb,
     postersFromImdbChartHtml,
     chartMissingPosters,
     fillImdbChartPosters,
+    ranksMissingNotablePosters,
+    fillLetterboxdNotablePosters,
     titlesFromImdbChartHtml,
     chartMissingGermanTitles,
     fillImdbChartGermanTitles,

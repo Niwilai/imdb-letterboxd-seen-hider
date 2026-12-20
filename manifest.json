@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IMDb & Letterboxd Seen Hider",
-  "version": "2.1.23",
+  "version": "2.1.25",
   "web_accessible_resources": [
     {
       "resources": ["imdb-titles-de.json"],
@@ -22,6 +22,7 @@
   },
   "host_permissions": [
     "https://www.imdb.com/*",
+    "https://v3.sg.media-imdb.com/*",
     "https://letterboxd.com/*",
     "https://www.letterboxd.com/*"
   ],
